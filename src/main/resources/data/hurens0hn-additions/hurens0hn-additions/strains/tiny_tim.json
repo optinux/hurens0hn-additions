@@ -1,0 +1,41 @@
+{
+  "id": "tiny_tim",
+  "displayName": "Tiny Tim",
+  "flavorText": "Pocket-sized zoomies. Beware of ankle-high grass.",
+  "tier": "uncommon",
+  "color": "#4ADE80",
+  "growthTicks": 3000,
+  "baseYield": 3,
+  "wildDropWeight": 8,
+  "particleColor": "#86EFAC",
+  "smokeSound": "minecraft:entity.breeze.inhale",
+  "actionbarMessage": "Honey, I shrunk the miner!",
+  "effects": [
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:scale",
+      "value": -0.60,
+      "operation": "add_multiplied_base",
+      "durationTicks": 600
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:step_height",
+      "value": -0.20,
+      "operation": "add_value",
+      "durationTicks": 600
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:speed",
+      "amplifier": 1,
+      "durationTicks": 600
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:jump_boost",
+      "amplifier": 0,
+      "durationTicks": 600
+    }
+  ]
+}

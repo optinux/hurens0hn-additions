@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "C": "minecraft:crafting_table",
+    "F": "minecraft:flower_pot",
+    "B": "minecraft:bone_meal"
+  },
+  "pattern": [
+    "BFB",
+    "PCP",
+    "PPP"
+  ],
+  "result": {
+    "id": "hurens0hn-additions:breeding_table",
+    "count": 1
+  }
+}

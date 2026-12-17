@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "F": "minecraft:flint",
+    "N": "minecraft:iron_nugget"
+  },
+  "pattern": [
+    "NIN",
+    "IFI",
+    "NIN"
+  ],
+  "result": {
+    "id": "hurens0hn-additions:grinder",
+    "count": 1
+  }
+}

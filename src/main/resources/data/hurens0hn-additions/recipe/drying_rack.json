@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick",
+    "T": "minecraft:string"
+  },
+  "pattern": [
+    "PPP",
+    "STS",
+    "S S"
+  ],
+  "result": {
+    "id": "hurens0hn-additions:drying_rack",
+    "count": 1
+  }
+}

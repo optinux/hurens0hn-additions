@@ -1,0 +1,39 @@
+{
+  "id": "couch_potato",
+  "displayName": "Couch Potato",
+  "flavorText": "Melts you right into your oak stair recliner. Zero regrets.",
+  "tier": "common",
+  "color": "#8B6F47",
+  "growthTicks": 2200,
+  "baseYield": 2,
+  "wildDropWeight": 25,
+  "particleColor": "#C4A484",
+  "smokeSound": "minecraft:block.wool.step",
+  "actionbarMessage": "Moving seems wildly overrated right now.",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:slowness",
+      "amplifier": 1,
+      "durationTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:resistance",
+      "amplifier": 0,
+      "durationTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:regeneration",
+      "amplifier": 0,
+      "durationTicks": 300
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:hunger",
+      "amplifier": 0,
+      "durationTicks": 300
+    }
+  ]
+}

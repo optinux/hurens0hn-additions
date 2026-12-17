@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:stick",
+    "T": "minecraft:terracotta"
+  },
+  "pattern": [
+    "  S",
+    " S ",
+    "TT "
+  ],
+  "result": {
+    "id": "hurens0hn-additions:pipe",
+    "count": 1
+  }
+}

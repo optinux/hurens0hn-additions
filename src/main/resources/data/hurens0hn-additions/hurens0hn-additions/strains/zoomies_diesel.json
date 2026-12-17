@@ -1,0 +1,49 @@
+{
+  "id": "zoomies_diesel",
+  "displayName": "Zoomies Diesel",
+  "flavorText": "Pure rocket fuel for 25 seconds, followed by a legendary nap.",
+  "tier": "uncommon",
+  "color": "#F97316",
+  "growthTicks": 3200,
+  "baseYield": 3,
+  "wildDropWeight": 6,
+  "particleColor": "#FDBA74",
+  "smokeSound": "minecraft:entity.firework_rocket.launch",
+  "actionbarMessage": "NYOOOOM! Gotta mine fast!",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:speed",
+      "amplifier": 2,
+      "durationTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:haste",
+      "amplifier": 1,
+      "durationTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:slowness",
+      "amplifier": 1,
+      "durationTicks": 300,
+      "delayTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:weakness",
+      "amplifier": 0,
+      "durationTicks": 300,
+      "delayTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:mining_fatigue",
+      "amplifier": 0,
+      "durationTicks": 260,
+      "delayTicks": 500,
+      "message": "Zoomies crash incoming..."
+    }
+  ]
+}

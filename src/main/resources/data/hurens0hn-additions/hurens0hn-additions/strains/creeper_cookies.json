@@ -1,0 +1,27 @@
+{
+  "id": "creeper_cookies",
+  "displayName": "Creeper Cookies",
+  "flavorText": "Tastes like gunpowder and chocolate chips. Tends to prank your friends.",
+  "tier": "uncommon",
+  "color": "#22C55E",
+  "growthTicks": 3200,
+  "baseYield": 3,
+  "wildDropWeight": 6,
+  "particleColor": "#4ADE80",
+  "smokeSound": "minecraft:entity.creeper.primed",
+  "actionbarMessage": "Wait... did something just hiss behind you?",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:fire_resistance",
+      "amplifier": 0,
+      "durationTicks": 500
+    },
+    {
+      "kind": "behavior",
+      "behavior": "creeper_prank",
+      "durationTicks": 540,
+      "intervalTicks": 110
+    }
+  ]
+}

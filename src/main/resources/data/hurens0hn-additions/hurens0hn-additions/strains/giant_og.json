@@ -1,0 +1,56 @@
+{
+  "id": "giant_og",
+  "displayName": "Giant OG",
+  "flavorText": "Big footsteps, massive reach, questionable door clearance.",
+  "tier": "rare",
+  "color": "#15803D",
+  "growthTicks": 4600,
+  "baseYield": 3,
+  "wildDropWeight": 0,
+  "particleColor": "#4D7C0F",
+  "smokeSound": "minecraft:entity.iron_golem.step",
+  "actionbarMessage": "Fee-fi-fo-fum, you're too tall for your own base.",
+  "effects": [
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:scale",
+      "value": 1.0,
+      "operation": "add_multiplied_base",
+      "durationTicks": 600
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:step_height",
+      "value": 1.0,
+      "operation": "add_value",
+      "durationTicks": 600
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:entity_interaction_range",
+      "value": 2.0,
+      "operation": "add_value",
+      "durationTicks": 600
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:block_interaction_range",
+      "value": 2.0,
+      "operation": "add_value",
+      "durationTicks": 600
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:movement_speed",
+      "value": -0.25,
+      "operation": "add_multiplied_base",
+      "durationTicks": 600
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:strength",
+      "amplifier": 0,
+      "durationTicks": 600
+    }
+  ]
+}

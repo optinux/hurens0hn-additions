@@ -1,0 +1,27 @@
+{
+  "id": "chicken_dinner",
+  "displayName": "Chicken Dinner",
+  "flavorText": "Winner winner, unexplained poultry urges.",
+  "tier": "uncommon",
+  "color": "#FDE047",
+  "growthTicks": 3000,
+  "baseYield": 3,
+  "wildDropWeight": 8,
+  "particleColor": "#FEF08A",
+  "smokeSound": "minecraft:entity.chicken.ambient",
+  "actionbarMessage": "Bawk. You feel strangely aerodynamic.",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:slow_falling",
+      "amplifier": 0,
+      "durationTicks": 600
+    },
+    {
+      "kind": "behavior",
+      "behavior": "chicken_mode",
+      "durationTicks": 600,
+      "intervalTicks": 90
+    }
+  ]
+}

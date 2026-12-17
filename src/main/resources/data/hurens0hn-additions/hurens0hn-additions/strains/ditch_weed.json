@@ -1,0 +1,27 @@
+{
+  "id": "ditch_weed",
+  "displayName": "Ditch Weed",
+  "flavorText": "Found behind the village composter. Smells vaguely like wet hay.",
+  "tier": "common",
+  "color": "#6E8B3D",
+  "growthTicks": 1800,
+  "baseYield": 2,
+  "wildDropWeight": 40,
+  "particleColor": "#8F997A",
+  "smokeSound": "minecraft:entity.villager.no",
+  "actionbarMessage": "*cough* Yep, that's definitely roadside foliage.",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:nausea",
+      "amplifier": 0,
+      "durationTicks": 100
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:mining_fatigue",
+      "amplifier": 0,
+      "durationTicks": 200
+    }
+  ]
+}

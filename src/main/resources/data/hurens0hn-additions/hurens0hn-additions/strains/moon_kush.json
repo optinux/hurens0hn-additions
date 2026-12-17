@@ -1,0 +1,49 @@
+{
+  "id": "moon_kush",
+  "displayName": "Moon Kush",
+  "flavorText": "One small puff for Steve, one giant leap off a ravine.",
+  "tier": "rare",
+  "color": "#7DD3FC",
+  "growthTicks": 4600,
+  "baseYield": 3,
+  "wildDropWeight": 0,
+  "particleColor": "#BAE6FD",
+  "smokeSound": "minecraft:entity.breeze.inhale",
+  "actionbarMessage": "Gravity feels... optional.",
+  "effects": [
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:gravity",
+      "value": -0.75,
+      "operation": "add_multiplied_base",
+      "durationTicks": 640
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:jump_strength",
+      "value": 0.90,
+      "operation": "add_multiplied_base",
+      "durationTicks": 640
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:safe_fall_distance",
+      "value": 24.0,
+      "operation": "add_value",
+      "durationTicks": 640
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:fall_damage_multiplier",
+      "value": -1.0,
+      "operation": "add_multiplied_base",
+      "durationTicks": 640
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:night_vision",
+      "amplifier": 0,
+      "durationTicks": 640
+    }
+  ]
+}

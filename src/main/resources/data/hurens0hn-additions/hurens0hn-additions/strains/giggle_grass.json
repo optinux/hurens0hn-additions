@@ -1,0 +1,27 @@
+{
+  "id": "giggle_grass",
+  "displayName": "Giggle Grass",
+  "flavorText": "Even villagers trading 1 emerald for 3 dirt seem hilarious.",
+  "tier": "common",
+  "color": "#7CFC00",
+  "growthTicks": 2400,
+  "baseYield": 2,
+  "wildDropWeight": 25,
+  "particleColor": "#B5FF66",
+  "smokeSound": "minecraft:entity.villager.celebrate",
+  "actionbarMessage": "Heh. Look at that blocky sheep.",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:luck",
+      "amplifier": 1,
+      "durationTicks": 600
+    },
+    {
+      "kind": "behavior",
+      "behavior": "giggle_vibes",
+      "durationTicks": 500,
+      "intervalTicks": 70
+    }
+  ]
+}

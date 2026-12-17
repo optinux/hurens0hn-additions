@@ -1,0 +1,8 @@
+{
+  "parentA": "couch_potato",
+  "parentB": "munchie_mints",
+  "result": "creeper_cookies",
+  "weight": 100,
+  "secret": false,
+  "hint": "Cross Couch Potato with Munchie Mints."
+}

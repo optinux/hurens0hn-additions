@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hurens0hn-additions:item/joint_body",
+    "layer1": "hurens0hn-additions:item/joint_tip"
+  }
+}

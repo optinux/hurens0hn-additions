@@ -1,0 +1,34 @@
+{
+  "id": "void_pickle",
+  "displayName": "Void Pickle",
+  "flavorText": "Secret brine-infused anomaly. Your hitbox refuses to pick a size.",
+  "tier": "legendary",
+  "color": "#2DD4BF",
+  "growthTicks": 6400,
+  "baseYield": 4,
+  "wildDropWeight": 0,
+  "particleColor": "#5EEAD4",
+  "smokeSound": "minecraft:entity.enderman.ambient",
+  "actionbarMessage": "You feel simultaneously tiny and immense. Also crunchy.",
+  "titleMessage": "VOID PICKLE",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:speed",
+      "amplifier": 1,
+      "durationTicks": 640
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:invisibility",
+      "amplifier": 0,
+      "durationTicks": 400
+    },
+    {
+      "kind": "behavior",
+      "behavior": "size_wobble",
+      "durationTicks": 640,
+      "intervalTicks": 10
+    }
+  ]
+}

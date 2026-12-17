@@ -1,0 +1,27 @@
+{
+  "id": "ender_skunk",
+  "displayName": "Ender Skunk",
+  "flavorText": "Smells like ozone and chorus fruit. Personal space not guaranteed.",
+  "tier": "rare",
+  "color": "#A855F7",
+  "growthTicks": 4800,
+  "baseYield": 3,
+  "wildDropWeight": 0,
+  "particleColor": "#C084FC",
+  "smokeSound": "minecraft:entity.enderman.teleport",
+  "actionbarMessage": "*voop* Wait, wasn't I standing over there?",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:night_vision",
+      "amplifier": 0,
+      "durationTicks": 520
+    },
+    {
+      "kind": "behavior",
+      "behavior": "ender_blink",
+      "durationTicks": 480,
+      "intervalTicks": 85
+    }
+  ]
+}

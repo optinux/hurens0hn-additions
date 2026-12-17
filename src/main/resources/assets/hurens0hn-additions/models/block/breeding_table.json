@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "hurens0hn-additions:block/breeding_table_top",
+    "side": "hurens0hn-additions:block/breeding_table_side",
+    "bottom": "hurens0hn-additions:block/breeding_table_bottom"
+  }
+}

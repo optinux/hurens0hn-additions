@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "hurens0hn-additions",
+  "version": "${version}",
+  "name": "hurens0hn-additions",
+  "description": "Cartoony, data-driven, server-side-only weed cultivation, drying, rolling, smoking & crossbreeding mod powered by Polymer.",
+  "authors": [
+    "hurens0hn-additions"
+  ],
+  "license": "MIT",
+  "icon": "assets/hurens0hn-additions/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.hurens0hn.additions.Hurens0hnAdditionsMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "minecraft": "~1.21.10",
+    "java": ">=21",
+    "fabric-api": "*",
+    "polymer-core": ">=0.14.4"
+  }
+}

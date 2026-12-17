@@ -1,0 +1,27 @@
+{
+  "id": "munchie_mints",
+  "displayName": "Munchie Mints",
+  "flavorText": "Suddenly a whole stack of baked potatoes sounds reasonable.",
+  "tier": "common",
+  "color": "#7FE5B5",
+  "growthTicks": 2200,
+  "baseYield": 2,
+  "wildDropWeight": 25,
+  "particleColor": "#A7F3D0",
+  "smokeSound": "minecraft:entity.player.burp",
+  "actionbarMessage": "Everything looks delicious. Eat something!",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:hunger",
+      "amplifier": 1,
+      "durationTicks": 600
+    },
+    {
+      "kind": "behavior",
+      "behavior": "munchie_saturation",
+      "durationTicks": 600,
+      "intervalTicks": 5
+    }
+  ]
+}

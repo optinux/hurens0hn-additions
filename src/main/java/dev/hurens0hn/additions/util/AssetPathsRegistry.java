@@ -1,0 +1,53 @@
+package dev.hurens0hn.additions.util;
+
+import dev.hurens0hn.additions.Hurens0hnAdditionsMod;
+import eu.pb4.polymer.resourcepack.extras.api.ResourcePackExtras;
+import net.minecraft.util.Identifier;
+
+import java.util.List;
+
+/**
+ * Central registry of all resource pack asset, texture, and model identifiers for hurens0hn-additions.
+ * Keeping all asset paths here makes replacing placeholder art straightforward.
+ */
+public final class AssetPathsRegistry {
+    private AssetPathsRegistry() {
+    }
+
+    public static final Identifier ITEM_WEED_SEED = id("weed_seed");
+    public static final Identifier ITEM_FRESH_BUD = id("fresh_bud");
+    public static final Identifier ITEM_DRIED_BUD = id("dried_bud");
+    public static final Identifier ITEM_GROUND_WEED = id("ground_weed");
+    public static final Identifier ITEM_ROLLING_PAPER = id("rolling_paper");
+    public static final Identifier ITEM_JOINT = id("joint");
+    public static final Identifier ITEM_GRINDER = id("grinder");
+    public static final Identifier ITEM_PIPE = id("pipe");
+    public static final Identifier ITEM_PIPE_PACKED = id("pipe_packed");
+    public static final Identifier ITEM_BONG = id("bong");
+    public static final Identifier ITEM_BONG_PACKED = id("bong_packed");
+    public static final Identifier ITEM_STRAIN_JOURNAL = id("strain_journal");
+    public static final Identifier ITEM_DRYING_RACK = id("drying_rack");
+    public static final Identifier ITEM_BREEDING_TABLE = id("breeding_table");
+
+    public static final Identifier BLOCK_MODEL_FOLDER = id("block");
+    public static final Identifier MODEL_BREEDING_TABLE = id("block/breeding_table");
+    public static final Identifier MODEL_DRYING_RACK = id("block/drying_rack");
+
+    public static final Identifier DISPLAY_DRYING_RACK = ResourcePackExtras.bridgeModel(id("block/drying_rack"));
+    public static final List<Identifier> DISPLAY_CROP_STAGES = List.of(
+            ResourcePackExtras.bridgeModel(id("block/weed_crop_stage_0")),
+            ResourcePackExtras.bridgeModel(id("block/weed_crop_stage_1")),
+            ResourcePackExtras.bridgeModel(id("block/weed_crop_stage_2")),
+            ResourcePackExtras.bridgeModel(id("block/weed_crop_stage_3")),
+            ResourcePackExtras.bridgeModel(id("block/weed_crop_stage_4"))
+    );
+
+    public static Identifier cropStageModel(int age) {
+        int clamped = Math.max(0, Math.min(DISPLAY_CROP_STAGES.size() - 1, age));
+        return DISPLAY_CROP_STAGES.get(clamped);
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.of(Hurens0hnAdditionsMod.MOD_ID, path);
+    }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "rainbow_runtz",
+  "displayName": "Rainbow Runtz",
+  "flavorText": "Taste the prism. Leave fabulous confetti wherever you stumble.",
+  "tier": "rare",
+  "color": "#F472B6",
+  "growthTicks": 4400,
+  "baseYield": 3,
+  "wildDropWeight": 0,
+  "particleColor": "#FF66CC",
+  "smokeSound": "minecraft:block.amethyst_block.chime",
+  "actionbarMessage": "Colors have flavors now!",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:nausea",
+      "amplifier": 0,
+      "durationTicks": 160
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:glowing",
+      "amplifier": 0,
+      "durationTicks": 600
+    },
+    {
+      "kind": "behavior",
+      "behavior": "rainbow_trail",
+      "durationTicks": 600,
+      "intervalTicks": 5
+    }
+  ]
+}

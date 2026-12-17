@@ -1,0 +1,8 @@
+{
+  "parentA": "munchie_mints",
+  "parentB": "giggle_grass",
+  "result": "chicken_dinner",
+  "weight": 100,
+  "secret": false,
+  "hint": "Cross Munchie Mints with Giggle Grass."
+}

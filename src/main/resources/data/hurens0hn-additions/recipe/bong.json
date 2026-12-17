@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass",
+    "B": "minecraft:bamboo",
+    "W": "minecraft:glass_bottle"
+  },
+  "pattern": [
+    " G ",
+    "GB ",
+    "GWG"
+  ],
+  "result": {
+    "id": "hurens0hn-additions:bong",
+    "count": 1
+  }
+}

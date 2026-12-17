@@ -1,0 +1,48 @@
+{
+  "id": "cosmic_cheesecake",
+  "displayName": "Cosmic Cheesecake",
+  "flavorText": "Secret lunar dessert strain. You can hear the stars humming.",
+  "tier": "legendary",
+  "color": "#FBBF24",
+  "growthTicks": 6400,
+  "baseYield": 4,
+  "wildDropWeight": 0,
+  "particleColor": "#FDE68A",
+  "smokeSound": "minecraft:block.amethyst_block.resonate",
+  "actionbarMessage": "Ascending smoothly through the cosmos...",
+  "titleMessage": "COSMIC CHEESECAKE",
+  "effects": [
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:gravity",
+      "value": -0.45,
+      "operation": "add_multiplied_base",
+      "durationTicks": 700
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:safe_fall_distance",
+      "value": 16.0,
+      "operation": "add_value",
+      "durationTicks": 700
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:slow_falling",
+      "amplifier": 0,
+      "durationTicks": 700
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:night_vision",
+      "amplifier": 0,
+      "durationTicks": 700
+    },
+    {
+      "kind": "behavior",
+      "behavior": "cosmic_float",
+      "durationTicks": 700,
+      "intervalTicks": 25
+    }
+  ]
+}
