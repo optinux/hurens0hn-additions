@@ -155,13 +155,13 @@ Place a **Breeding Table** and **Right-Click** it to open the crossbreeding benc
 2. *(Optional)* Add a **Catalyst** in the middle slot to boost mutation odds, strengthen traits, or unlock secret hybrids!
 3. Hover over the **Crossbreed!** button to preview the likely outcome (and see if a **Secret Hybrid Resonance** is detected), then click to produce **1–2 hybrid seeds**.
 
-| Catalyst | Bonus |
-| --- | --- |
-| **Glowstone Dust** | `+15%` wild mutation chance, `+8%` Potency trait |
-| **Amethyst Shard** | `+25%` wild mutation chance, `+5%` to all traits *(unlocks a Secret Legendary!)* |
-| **Bone Meal** | `+5%` wild mutation chance, `+10%` Yield & Growth traits |
-| **Emerald** | `+10%` wild mutation chance, `+12%` Yield trait |
-| **Ender Pearl** | `+30%` wild mutation chance, `+10%` Potency trait *(unlocks Secret Legendaries!)* |
+| Icon | Catalyst | Bonus |
+| :---: | --- | --- |
+| <img src="docs/images/catalysts/glowstone_dust.png" width="32" alt="Glowstone Dust"> | **Glowstone Dust** | `+15%` wild mutation chance, `+8%` Potency trait |
+| <img src="docs/images/catalysts/amethyst_shard.png" width="32" alt="Amethyst Shard"> | **Amethyst Shard** | `+25%` wild mutation chance, `+5%` to all traits *(unlocks a Secret Legendary!)* |
+| <img src="docs/images/catalysts/bone_meal.png" width="32" alt="Bone Meal"> | **Bone Meal** | `+5%` wild mutation chance, `+10%` Yield & Growth traits |
+| <img src="docs/images/catalysts/emerald.png" width="32" alt="Emerald"> | **Emerald** | `+10%` wild mutation chance, `+12%` Yield trait |
+| <img src="docs/images/catalysts/ender_pearl.png" width="32" alt="Ender Pearl"> | **Ender Pearl** | `+30%` wild mutation chance, `+10%` Potency trait *(unlocks Secret Legendaries!)* |
 
 #### B. In-World Cross-Pollination
 Plant two different strains within **3 blocks** of each other and let both mature (Stage 3–4). Whenever you harvest a mature plant, there is a **25% chance** its dropped seed cross-pollinates with a nearby strain automatically!
