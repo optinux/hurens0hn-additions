@@ -27,7 +27,9 @@ public class DryingRackElementHolder extends ElementHolder {
 
     public DryingRackElementHolder(BlockState initialState) {
         this.rackElement = new ItemDisplayElement();
-        this.rackElement.setItemDisplayContext(ItemDisplayContext.FIXED);
+        // Use NONE instead of FIXED because drying_rack inherits minecraft:block/block,
+        // whose "fixed" display transform scales the model down to 0.5x.
+        this.rackElement.setItemDisplayContext(ItemDisplayContext.NONE);
         this.rackElement.setScale(new Vector3f(1.0f, 1.0f, 1.0f));
         this.rackElement.setTranslation(new Vector3f(0.0f, 0.0f, 0.0f));
         this.rackElement.setViewRange(1.0f);

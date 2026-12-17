@@ -2,6 +2,8 @@ package dev.hurens0hn.additions.registry;
 
 import dev.hurens0hn.additions.data.StrainDefinition;
 import dev.hurens0hn.additions.data.StrainManager;
+import dev.hurens0hn.additions.item.AtzeWearableItem;
+import dev.hurens0hn.additions.item.BruzzlerItem;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import dev.hurens0hn.additions.util.ItemStackUtil;
 import eu.pb4.polymer.core.api.item.PolymerItemGroupUtils;
@@ -28,6 +30,9 @@ public final class ModItemGroups {
                     entries.add(new ItemStack(ModItems.ROLLING_PAPER));
                     entries.add(new ItemStack(ModItems.PIPE));
                     entries.add(new ItemStack(ModItems.BONG));
+                    entries.add(BruzzlerItem.createStack(1));
+                    entries.add(AtzeWearableItem.createRedShirtStack());
+                    entries.add(AtzeWearableItem.createWigStack());
 
                     for (StrainDefinition strain : StrainManager.all()) {
                         entries.add(ItemStackUtil.createStrainStack(ModItems.WEED_SEED, strain.id, 1));

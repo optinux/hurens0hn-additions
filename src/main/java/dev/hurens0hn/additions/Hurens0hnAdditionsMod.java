@@ -6,10 +6,12 @@ import dev.hurens0hn.additions.breeding.CrossPollinationHelper;
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.data.StrainManager;
 import dev.hurens0hn.additions.effect.StrainEffectManager;
+import dev.hurens0hn.additions.entity.AtzeSpawnerManager;
 import dev.hurens0hn.additions.registry.ModBlockEntities;
 import dev.hurens0hn.additions.registry.ModBlocks;
 import dev.hurens0hn.additions.registry.ModCommands;
 import dev.hurens0hn.additions.registry.ModComponents;
+import dev.hurens0hn.additions.registry.ModEntities;
 import dev.hurens0hn.additions.registry.ModItemGroups;
 import dev.hurens0hn.additions.registry.ModItems;
 import dev.hurens0hn.additions.registry.ModLootAndTrades;
@@ -41,6 +43,7 @@ public class Hurens0hnAdditionsMod implements ModInitializer {
         ModComponents.init();
         ModBlocks.init();
         ModBlockEntities.init();
+        ModEntities.init();
         ModItems.init();
         ModItemGroups.init();
         ModRecipes.init();
@@ -48,6 +51,7 @@ public class Hurens0hnAdditionsMod implements ModInitializer {
         StrainManager.init();
         BreedingManager.init();
         StrainEffectManager.init();
+        AtzeSpawnerManager.init();
         ModLootAndTrades.init();
         WeedCropBlock.setHarvestSeedMutator(CrossPollinationHelper::mutateHarvestedSeed);
 

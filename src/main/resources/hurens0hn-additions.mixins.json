@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.hurens0hn.additions.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerLikeEntityAccessor",
+    "MannequinEntityAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -12,6 +12,11 @@ import dev.hurens0hn.additions.data.StrainManager;
 import dev.hurens0hn.additions.data.StrainTier;
 import dev.hurens0hn.additions.effect.StrainEffectManager;
 import dev.hurens0hn.additions.effect.ToleranceManager;
+import dev.hurens0hn.additions.entity.AtzeProfileHelper;
+import dev.hurens0hn.additions.entity.AtzeSchroederEntity;
+import dev.hurens0hn.additions.entity.AtzeSpawnerManager;
+import dev.hurens0hn.additions.item.AtzeWearableItem;
+import dev.hurens0hn.additions.item.BruzzlerItem;
 import dev.hurens0hn.additions.util.ItemStackUtil;
 import dev.hurens0hn.additions.util.StrainTextUtil;
 import eu.pb4.polymer.core.api.item.PolymerItemGroupUtils;
@@ -24,9 +29,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.*;
 
@@ -56,6 +63,9 @@ public final class ModCommands {
         GIVE_ITEMS.put("strain_journal", ModItems.STRAIN_JOURNAL);
         GIVE_ITEMS.put("drying_rack", ModItems.DRYING_RACK);
         GIVE_ITEMS.put("breeding_table", ModItems.BREEDING_TABLE);
+        GIVE_ITEMS.put("bruzzler", ModItems.BRUZZLER);
+        GIVE_ITEMS.put("atze_red_shirt", ModItems.ATZE_RED_SHIRT);
+        GIVE_ITEMS.put("atze_wig", ModItems.ATZE_WIG);
     }
 
     private static final SuggestionProvider<ServerCommandSource> ITEM_SUGGESTIONS = (ctx, builder) ->
@@ -105,6 +115,16 @@ public final class ModCommands {
                                             .suggests(UNLOCK_SUGGESTIONS)
                                             .executes(ModCommands::executeUnlock))))
             );
+
+            dispatcher.register(CommandManager.literal("atze")
+                    .requires(source -> source.hasPermissionLevel(2))
+                    .then(CommandManager.literal("spawn")
+                            .executes(ModCommands::executeAtzeSpawn))
+                    .then(CommandManager.literal("despawn")
+                            .executes(ModCommands::executeAtzeDespawn))
+                    .then(CommandManager.literal("reload")
+                            .executes(ModCommands::executeAtzeReload))
+            );
         });
     }
 
@@ -125,6 +145,12 @@ public final class ModCommands {
                 return 0;
             }
             stack = ItemStackUtil.createStrainStack(item, strainId, Math.min(count, item.getMaxCount()));
+        } else if (item == ModItems.BRUZZLER) {
+            stack = BruzzlerItem.createStack(Math.min(count, item.getMaxCount()));
+        } else if (item == ModItems.ATZE_RED_SHIRT) {
+            stack = AtzeWearableItem.createRedShirtStack();
+        } else if (item == ModItems.ATZE_WIG) {
+            stack = AtzeWearableItem.createWigStack();
         } else {
             stack = new ItemStack(item, Math.min(count, item.getMaxCount()));
         }
@@ -143,8 +169,12 @@ public final class ModCommands {
         MinecraftServer server = source.getServer();
 
         ConfigManager.load();
+        AtzeProfileHelper.invalidate();
         StrainManager.reloadCustomOverrides();
         BreedingManager.reloadCustomOverrides();
+        if (server != null) {
+            AtzeSpawnerManager.refreshLoadedEntities(server);
+        }
         PolymerItemGroupUtils.invalidateItemGroupCache();
 
         if (server != null) {
@@ -208,6 +238,59 @@ public final class ModCommands {
         }
         PlayerJournalState.discover(target, arg);
         ctx.getSource().sendFeedback(() -> Text.literal("Unlocked " + arg + " for " + target.getName().getString() + ".").formatted(Formatting.GREEN), true);
+        return 1;
+    }
+
+    private static int executeAtzeSpawn(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        ServerWorld world = source.getWorld();
+        Vec3d pos = source.getPosition();
+
+        AtzeSchroederEntity entity = AtzeSpawnerManager.spawnManual(world, pos, false);
+        if (entity == null) {
+            source.sendError(Text.literal("Failed to spawn Atze Schröder."));
+            return 0;
+        }
+        source.sendFeedback(() -> Text.translatableWithFallback(
+                "command.hurens0hn-additions.atze.spawned",
+                "Spawned Atze Schröder at %s.",
+                String.format(Locale.ROOT, "%.1f, %.1f, %.1f", pos.x, pos.y, pos.z)
+        ).formatted(Formatting.GREEN), true);
+        return 1;
+    }
+
+    private static int executeAtzeDespawn(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        int removed = server != null ? AtzeSpawnerManager.despawnAll(server) : 0;
+        source.sendFeedback(
+                () -> Text.translatableWithFallback(
+                        "command.hurens0hn-additions.atze.despawned",
+                        "Despawned %s Atze Schröder NPC(s).",
+                        removed
+                ).formatted(Formatting.YELLOW),
+                true
+        );
+        return removed;
+    }
+
+    private static int executeAtzeReload(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+
+        ConfigManager.load();
+        AtzeProfileHelper.invalidate();
+        PolymerItemGroupUtils.invalidateItemGroupCache();
+        if (server != null) {
+            AtzeSpawnerManager.refreshLoadedEntities(server);
+        }
+        source.sendFeedback(
+                () -> Text.translatableWithFallback(
+                        "command.hurens0hn-additions.atze.reloaded",
+                        "Reloaded Atze Schröder config and refreshed active NPCs."
+                ).formatted(Formatting.GREEN),
+                true
+        );
         return 1;
     }
 }

@@ -29,6 +29,17 @@ public final class AssetPathsRegistry {
     public static final Identifier ITEM_DRYING_RACK = id("drying_rack");
     public static final Identifier ITEM_BREEDING_TABLE = id("breeding_table");
 
+    // Atze Schröder wandering trader assets (easy to swap for custom art/audio)
+    public static final Identifier ENTITY_SKIN_ATZE = id("entity/atze_schroeder");
+    public static final Identifier ITEM_BRUZZLER = id("bruzzler");
+    public static final Identifier ITEM_ATZE_RED_SHIRT = id("atze_red_shirt");
+    public static final Identifier ITEM_ATZE_WIG = id("atze_wig");
+    public static final Identifier EQUIPMENT_ATZE_RED_SHIRT = id("atze_red_shirt");
+    public static final Identifier EQUIPMENT_ATZE_WIG = id("atze_wig");
+    public static final Identifier SOUND_ATZE_VOICE_1 = id("entity.atze.voice_1");
+    public static final Identifier SOUND_ATZE_VOICE_2 = id("entity.atze.voice_2");
+    public static final Identifier SOUND_ATZE_VOICE_3 = id("entity.atze.voice_3");
+
     public static final Identifier BLOCK_MODEL_FOLDER = id("block");
     public static final Identifier MODEL_BREEDING_TABLE = id("block/breeding_table");
     public static final Identifier MODEL_DRYING_RACK = id("block/drying_rack");

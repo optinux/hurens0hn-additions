@@ -2,6 +2,7 @@ package dev.hurens0hn.additions.registry;
 
 import dev.hurens0hn.additions.item.*;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
@@ -94,6 +95,46 @@ public final class ModItems {
     public static final StrainJournalItem STRAIN_JOURNAL = register(
             "strain_journal",
             StrainJournalItem::new,
+            new Item.Settings().maxCount(1)
+    );
+
+    public static final BruzzlerItem BRUZZLER = register(
+            "bruzzler",
+            BruzzlerItem::new,
+            new Item.Settings().maxCount(64)
+    );
+
+    public static final AtzeWearableItem ATZE_RED_SHIRT = register(
+            "atze_red_shirt",
+            settings -> new AtzeWearableItem(
+                    settings,
+                    EquipmentSlot.CHEST,
+                    AssetPathsRegistry.ITEM_ATZE_RED_SHIRT,
+                    AssetPathsRegistry.EQUIPMENT_ATZE_RED_SHIRT,
+                    Items.LEATHER_CHESTPLATE,
+                    AtzeWearableItem.RED_SHIRT_FALLBACK_RGB,
+                    "item.hurens0hn-additions.atze_red_shirt",
+                    "Atze's Red Shirt",
+                    "item.hurens0hn-additions.atze_red_shirt.lore",
+                    "Iconic crimson polo shirt. Strictly for style."
+            ),
+            new Item.Settings().maxCount(1)
+    );
+
+    public static final AtzeWearableItem ATZE_WIG = register(
+            "atze_wig",
+            settings -> new AtzeWearableItem(
+                    settings,
+                    EquipmentSlot.HEAD,
+                    AssetPathsRegistry.ITEM_ATZE_WIG,
+                    AssetPathsRegistry.EQUIPMENT_ATZE_WIG,
+                    Items.LEATHER_HELMET,
+                    AtzeWearableItem.WIG_FALLBACK_RGB,
+                    "item.hurens0hn-additions.atze_wig",
+                    "Atze's Wig",
+                    "item.hurens0hn-additions.atze_wig.lore",
+                    "Luxurious curly brown hairpiece of questionable volume."
+            ),
             new Item.Settings().maxCount(1)
     );
 

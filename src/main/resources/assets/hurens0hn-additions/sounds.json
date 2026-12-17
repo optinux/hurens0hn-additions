@@ -1,0 +1,29 @@
+{
+  "entity.atze.voice_1": {
+    "subtitle": "subtitles.hurens0hn-additions.entity.atze.voice",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:atze/voice_1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.atze.voice_2": {
+    "subtitle": "subtitles.hurens0hn-additions.entity.atze.voice",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:atze/voice_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.atze.voice_3": {
+    "subtitle": "subtitles.hurens0hn-additions.entity.atze.voice",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:atze/voice_3",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

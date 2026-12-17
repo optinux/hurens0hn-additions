@@ -12,7 +12,19 @@
   "item.hurens0hn-additions.strain_journal": "Strain Journal",
   "item.hurens0hn-additions.drying_rack": "Drying Rack",
   "item.hurens0hn-additions.breeding_table": "Breeding Table",
+  "item.hurens0hn-additions.bruzzler": "Bruzzler",
+  "item.hurens0hn-additions.bruzzler.lore": "Sizzling barbecue sausage straight from Atze's grill.",
+  "item.hurens0hn-additions.atze_red_shirt": "Atze's Red Shirt",
+  "item.hurens0hn-additions.atze_red_shirt.lore": "Iconic crimson polo shirt. Strictly for style.",
+  "item.hurens0hn-additions.atze_wig": "Atze's Wig",
+  "item.hurens0hn-additions.atze_wig.lore": "Luxurious curly brown hairpiece of questionable volume.",
   "block.hurens0hn-additions.weed_crop": "Herb Plant",
   "block.hurens0hn-additions.drying_rack": "Drying Rack",
-  "block.hurens0hn-additions.breeding_table": "Breeding Table"
+  "block.hurens0hn-additions.breeding_table": "Breeding Table",
+  "entity.hurens0hn-additions.atze_schroeder": "Atze Schröder",
+  "subtitles.hurens0hn-additions.entity.atze.voice": "Atze Schröder speaks",
+  "message.hurens0hn-additions.atze.arrival": "Atze Schröder just rolled into the neighborhood with fresh Bruzzler!",
+  "command.hurens0hn-additions.atze.spawned": "Spawned Atze Schröder at %s.",
+  "command.hurens0hn-additions.atze.despawned": "Despawned %s Atze Schröder NPC(s).",
+  "command.hurens0hn-additions.atze.reloaded": "Reloaded Atze Schröder config and refreshed active NPCs."
 }
