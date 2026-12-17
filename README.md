@@ -4,10 +4,6 @@
 
 <h1 align="center">hurens0hn-additions</h1>
 
-<p align="center">
-  A lighthearted, cartoony Minecraft mod for growing, drying, rolling, smoking, and crossbreeding 14 ridiculous fictional strains — no client mod required!
-</p>
-
 ---
 
 ## Table of Contents
