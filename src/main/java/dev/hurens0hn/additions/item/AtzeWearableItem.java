@@ -36,6 +36,8 @@ import java.util.List;
 public class AtzeWearableItem extends Item implements PolymerItem {
     public static final int RED_SHIRT_FALLBACK_RGB = 0xC82020;
     public static final int WIG_FALLBACK_RGB = 0x6B4423;
+    public static final int PANTS_FALLBACK_RGB = 0x323A48;
+    public static final int SHOES_FALLBACK_RGB = 0x202228;
 
     private final EquipmentSlot slot;
     private final Identifier itemModelId;
@@ -136,6 +138,26 @@ public class AtzeWearableItem extends Item implements PolymerItem {
         stack.set(
                 DataComponentTypes.ATTRIBUTE_MODIFIERS,
                 buildAttributes(EquipmentSlot.HEAD, cfg.wigArmor, cfg.wigToughness, "atze_wig")
+        );
+        return stack;
+    }
+
+    public static ItemStack createPantsStack() {
+        ModConfig.ItemsConfig cfg = ConfigManager.get().atze.items;
+        ItemStack stack = new ItemStack(ModItems.ATZE_PANTS, 1);
+        stack.set(
+                DataComponentTypes.ATTRIBUTE_MODIFIERS,
+                buildAttributes(EquipmentSlot.LEGS, cfg.pantsArmor, cfg.pantsToughness, "atze_pants")
+        );
+        return stack;
+    }
+
+    public static ItemStack createShoesStack() {
+        ModConfig.ItemsConfig cfg = ConfigManager.get().atze.items;
+        ItemStack stack = new ItemStack(ModItems.ATZE_SHOES, 1);
+        stack.set(
+                DataComponentTypes.ATTRIBUTE_MODIFIERS,
+                buildAttributes(EquipmentSlot.FEET, cfg.shoesArmor, cfg.shoesToughness, "atze_shoes")
         );
         return stack;
     }

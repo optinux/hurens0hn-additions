@@ -4,6 +4,7 @@ import dev.hurens0hn.additions.data.StrainDefinition;
 import dev.hurens0hn.additions.data.StrainManager;
 import dev.hurens0hn.additions.item.AtzeWearableItem;
 import dev.hurens0hn.additions.item.BruzzlerItem;
+import dev.hurens0hn.additions.item.KundenakquiseDeluxeItem;
 import dev.hurens0hn.additions.item.KundenakquiseItem;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import dev.hurens0hn.additions.util.ItemStackUtil;
@@ -34,8 +35,11 @@ public final class ModItemGroups {
                     entries.add(BruzzlerItem.createStack(1));
                     entries.add(AtzeWearableItem.createRedShirtStack());
                     entries.add(AtzeWearableItem.createWigStack());
+                    entries.add(AtzeWearableItem.createPantsStack());
+                    entries.add(AtzeWearableItem.createShoesStack());
                     entries.add(new ItemStack(ModItems.TELEFONANSCHLUSS));
                     entries.add(KundenakquiseItem.createStack());
+                    entries.add(KundenakquiseDeluxeItem.createStack());
 
                     for (StrainDefinition strain : StrainManager.all()) {
                         entries.add(ItemStackUtil.createStrainStack(ModItems.WEED_SEED, strain.id, 1));

@@ -3,8 +3,12 @@ package dev.hurens0hn.additions.effect;
 import dev.hurens0hn.additions.data.StrainDefinition;
 import dev.hurens0hn.additions.data.StrainEffectEntry;
 import net.minecraft.entity.attribute.EntityAttribute;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +71,8 @@ public final class ActiveStrainEffect {
         public int pendingDetonateTicks = -1;
         public double wobblePhase = 0.0;
         public float rainbowHue = 0.0f;
+        public @Nullable Vec3d lastSafePos = null;
+        public @Nullable RegistryKey<World> lastSafeDim = null;
 
         public ActiveBehavior(String behaviorId, int durationTicks, int intervalTicks) {
             this.behaviorId = behaviorId;

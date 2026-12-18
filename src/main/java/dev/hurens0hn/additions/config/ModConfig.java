@@ -23,6 +23,7 @@ public class ModConfig {
 
     public AtzeConfig atze = new AtzeConfig();
     public MarcellConfig marcell = new MarcellConfig();
+    public IntegrationConfig integration = new IntegrationConfig();
 
     public void sanitize() {
         growthSpeedMultiplier = clamp(growthSpeedMultiplier, 0.1, 20.0);
@@ -46,6 +47,11 @@ public class ModConfig {
             marcell = new MarcellConfig();
         }
         marcell.sanitize();
+
+        if (integration == null) {
+            integration = new IntegrationConfig();
+        }
+        integration.sanitize();
     }
 
     private static double clamp(double value, double min, double max) {
@@ -149,6 +155,10 @@ public class ModConfig {
         public int bruzzlerMaxUses = 16;
         public int redShirtPrice = 8;
         public int redShirtMaxUses = 2;
+        public int pantsPrice = 10;
+        public int pantsMaxUses = 2;
+        public int shoesPrice = 6;
+        public int shoesMaxUses = 2;
         public int wigPrice = 12;
         public int wigMaxUses = 2;
 
@@ -161,6 +171,10 @@ public class ModConfig {
             bruzzlerMaxUses = Math.max(1, Math.min(999, bruzzlerMaxUses));
             redShirtPrice = Math.max(1, Math.min(64, redShirtPrice));
             redShirtMaxUses = Math.max(1, Math.min(999, redShirtMaxUses));
+            pantsPrice = Math.max(1, Math.min(64, pantsPrice));
+            pantsMaxUses = Math.max(1, Math.min(999, pantsMaxUses));
+            shoesPrice = Math.max(1, Math.min(64, shoesPrice));
+            shoesMaxUses = Math.max(1, Math.min(999, shoesMaxUses));
             wigPrice = Math.max(1, Math.min(64, wigPrice));
             wigMaxUses = Math.max(1, Math.min(999, wigMaxUses));
         }
@@ -175,6 +189,10 @@ public class ModConfig {
         public int bruzzlerEffectAmplifier = 0;
         public double redShirtArmor = 0.0;
         public double redShirtToughness = 0.0;
+        public double pantsArmor = 0.0;
+        public double pantsToughness = 0.0;
+        public double shoesArmor = 0.0;
+        public double shoesToughness = 0.0;
         public double wigArmor = 0.0;
         public double wigToughness = 0.0;
 
@@ -188,6 +206,10 @@ public class ModConfig {
             bruzzlerEffectAmplifier = Math.max(0, Math.min(10, bruzzlerEffectAmplifier));
             redShirtArmor = clamp(redShirtArmor, 0.0, 30.0);
             redShirtToughness = clamp(redShirtToughness, 0.0, 20.0);
+            pantsArmor = clamp(pantsArmor, 0.0, 30.0);
+            pantsToughness = clamp(pantsToughness, 0.0, 20.0);
+            shoesArmor = clamp(shoesArmor, 0.0, 30.0);
+            shoesToughness = clamp(shoesToughness, 0.0, 20.0);
             wigArmor = clamp(wigArmor, 0.0, 30.0);
             wigToughness = clamp(wigToughness, 0.0, 20.0);
         }
@@ -373,9 +395,9 @@ public class ModConfig {
     }
 
     public static class MarcellCombatConfig {
-        public double maxHealth = 20.0;
-        public double attackDamage = 2.0;
-        public int attackCooldownTicks = 30;
+        public double maxHealth = 30.0;
+        public double attackDamage = 6.0;
+        public int attackCooldownTicks = 20;
         public boolean dropOnDeath = false;
         public int deathExperiencePoints = 10;
         public boolean openDoorsWhenAngry = true;
@@ -438,6 +460,53 @@ public class ModConfig {
             maxVisitsPerPlayer = Math.max(1, Math.min(16, maxVisitsPerPlayer));
             useMinOpLevel = Math.max(0, Math.min(4, useMinOpLevel));
             adminMinOpLevel = Math.max(1, Math.min(4, adminMinOpLevel));
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Cross-feature Integration config (Weed <-> Atze <-> Marcell)
+    // ------------------------------------------------------------------
+
+    public static class IntegrationConfig {
+        public boolean enabled = true;
+        public boolean allesAtzeEnabled = true;
+        public int allesAtzeCooldownTicks = 12000;
+        public int allesAtzeBruzzlerCount = 32;
+        public double allesAtzeRainRadius = 5.0;
+        public boolean bruzzlerMunchiesEnabled = true;
+        public boolean atzeBarterEnabled = true;
+        public boolean jointNpcInteractionsEnabled = true;
+        public int jointDiscountPhonePrice = 4;
+        public boolean atzeDisguisePerksEnabled = true;
+        public double atzeDisguisePatienceMultiplier = 2.0;
+        public int atzeDisguisePhonePrice = 5;
+        public boolean grillHotlineEnabled = true;
+        public int grillHotlineCooldownTicks = 3600;
+        public double grillHotlineWrongNumberChance = 0.20;
+        public double dslStrainMarcellChance = 0.20;
+        public boolean atzeMarcellEncounterEnabled = true;
+        public double deluxeMaxHealth = 50.0;
+        public double deluxeMeleeDamage = 9.0;
+        public float deluxeProjectileDamage = 5.0f;
+        public int deluxeProjectileCooldownTicks = 35;
+        public int deluxeBalloonCount = 5;
+        public boolean deluxeBalloonsInvulnerable = true;
+
+        public void sanitize() {
+            allesAtzeCooldownTicks = Math.max(200, allesAtzeCooldownTicks);
+            allesAtzeBruzzlerCount = Math.max(1, Math.min(128, allesAtzeBruzzlerCount));
+            allesAtzeRainRadius = clamp(allesAtzeRainRadius, 1.5, 16.0);
+            jointDiscountPhonePrice = Math.max(1, Math.min(64, jointDiscountPhonePrice));
+            atzeDisguisePatienceMultiplier = clamp(atzeDisguisePatienceMultiplier, 1.0, 10.0);
+            atzeDisguisePhonePrice = Math.max(1, Math.min(64, atzeDisguisePhonePrice));
+            grillHotlineCooldownTicks = Math.max(0, grillHotlineCooldownTicks);
+            grillHotlineWrongNumberChance = clamp(grillHotlineWrongNumberChance, 0.0, 1.0);
+            dslStrainMarcellChance = clamp(dslStrainMarcellChance, 0.0, 1.0);
+            deluxeMaxHealth = clamp(deluxeMaxHealth, 10.0, 500.0);
+            deluxeMeleeDamage = clamp(deluxeMeleeDamage, 1.0, 50.0);
+            deluxeProjectileDamage = clampFloat(deluxeProjectileDamage, 0.5f, 40.0f);
+            deluxeProjectileCooldownTicks = Math.max(10, Math.min(200, deluxeProjectileCooldownTicks));
+            deluxeBalloonCount = Math.max(1, Math.min(12, deluxeBalloonCount));
         }
     }
 }

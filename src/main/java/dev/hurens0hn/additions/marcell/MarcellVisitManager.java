@@ -2,10 +2,20 @@ package dev.hurens0hn.additions.marcell;
 
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
+import dev.hurens0hn.additions.data.StrainDataComponent;
+import dev.hurens0hn.additions.data.StrainDefinition;
+import dev.hurens0hn.additions.data.StrainManager;
+import dev.hurens0hn.additions.entity.AtzeSchroederEntity;
+import dev.hurens0hn.additions.entity.BruzzlerProjectileEntity;
 import dev.hurens0hn.additions.entity.MannequinProfileHelper;
 import dev.hurens0hn.additions.entity.MarcellDavisEntity;
+import dev.hurens0hn.additions.integration.IntegrationManager;
+import dev.hurens0hn.additions.integration.NpcStrainEffectHelper;
+import dev.hurens0hn.additions.item.BruzzlerItem;
+import dev.hurens0hn.additions.item.KundenakquiseDeluxeItem;
 import dev.hurens0hn.additions.registry.ModEntities;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
+import dev.hurens0hn.additions.util.ItemStackUtil;
 import dev.hurens0hn.additions.util.PermissionHelper;
 import dev.hurens0hn.additions.util.SoundPlaybackHelper;
 import eu.pb4.polymer.core.api.entity.PolymerEntityUtils;
@@ -16,16 +26,25 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.DoorBlock;
 import net.minecraft.command.argument.EntityAnchorArgumentType;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.passive.HappyGhastEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
@@ -61,17 +80,26 @@ public final class MarcellVisitManager {
     private static void onServerStarted(MinecraftServer server) {
         MarcellSavedData data = MarcellSavedData.get(server);
         Set<UUID> validEntityIds = new HashSet<>();
+        Set<UUID> validBalloonIds = new HashSet<>();
         for (MarcellVisit v : data.getVisits()) {
             if (v.entityUuid != null && v.hasSpawnedPhase()) {
                 validEntityIds.add(v.entityUuid);
+                validBalloonIds.addAll(v.balloonUuids);
             }
         }
 
-        // Remove orphaned Marcell NPCs left behind from crashes or cancelled visits
+        // Remove orphaned Marcell NPCs and Happy Ghast balloons left behind from crashes or cancelled visits
         for (ServerWorld world : server.getWorlds()) {
             for (MarcellDavisEntity entity : world.getEntitiesByType(ModEntities.MARCELL_DAVIS, LivingEntity::isAlive)) {
                 if (!validEntityIds.contains(entity.getUuid())) {
                     entity.discard();
+                }
+            }
+            for (HappyGhastEntity ghast : world.getEntitiesByType(EntityType.HAPPY_GHAST, LivingEntity::isAlive)) {
+                if (ghast.getCommandTags().contains(BruzzlerProjectileEntity.BALLOON_TAG)
+                        && !validBalloonIds.contains(ghast.getUuid())) {
+                    ghast.detachLeashWithoutDrop();
+                    ghast.discard();
                 }
             }
         }
@@ -167,6 +195,14 @@ public final class MarcellVisitManager {
             return;
         }
 
+        if (visit.deluxe) {
+            tickBalloonGhasts(server, world, data, entity, visit, now);
+        }
+
+        if (now % 20L == 0L && !visit.atzeEncounterTriggered) {
+            tickAtzeEncounter(world, data, entity, visit, now);
+        }
+
         // Cancel doorless visits cleanly if target disconnected or changed dimensions
         if (visit.kind == MarcellVisit.VisitKind.PHONE_DOORLESS && visit.state != MarcellVisit.State.ANGRY && visit.state != MarcellVisit.State.TRADED) {
             ServerPlayerEntity targetPlayer = visit.targetUuid != null ? server.getPlayerManager().getPlayer(visit.targetUuid) : null;
@@ -218,7 +254,7 @@ public final class MarcellVisitManager {
                     visit.activeSoundId = "";
                     visit.state = MarcellVisit.State.WAITING_AT_DOOR;
                     visit.stateChangedTick = now;
-                    visit.patienceExpiresTick = now + cfg.timings.patienceTicks;
+                    visit.patienceExpiresTick = now + effectivePatienceTicks(server, visit);
                     data.markDirty();
                 }
             }
@@ -232,7 +268,7 @@ public final class MarcellVisitManager {
                     visit.activeSoundId = "";
                     visit.state = MarcellVisit.State.DOORLESS_WAIT;
                     visit.stateChangedTick = now;
-                    visit.patienceExpiresTick = now + cfg.timings.patienceTicks;
+                    visit.patienceExpiresTick = now + effectivePatienceTicks(server, visit);
                     data.markDirty();
                 }
             }
@@ -319,13 +355,19 @@ public final class MarcellVisitManager {
         MarcellSavedData data = MarcellSavedData.get(server);
         long now = MarcellSavedData.gameTime(server);
 
+        if (visit.deluxe) {
+            LivingEntity target = resolveAngryTarget(world, entity, visit, null);
+            beginAngry(world, data, entity, visit, target, now, cfg);
+            return;
+        }
+
         playVoiceFromMarcell(world, entity, visit, AssetPathsRegistry.SOUND_MARCELL_ANRUF, cfg.audio.voiceRangeBlocks, cfg);
         int anrufTicks = MarcellAudioManifest.getDurationTicks("anruf");
         visit.state = MarcellVisit.State.DOOR_OPENED;
         visit.stateChangedTick = now;
         visit.nextEventTick = now + anrufTicks;
         // Reset/extend patience to full trade window after anruf finishes
-        visit.patienceExpiresTick = visit.nextEventTick + cfg.timings.patienceTicks;
+        visit.patienceExpiresTick = visit.nextEventTick + effectivePatienceTicks(server, visit);
         data.markDirty();
     }
 
@@ -341,6 +383,11 @@ public final class MarcellVisitManager {
         }
         long now = MarcellSavedData.gameTime(server);
         ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
+        if (visit.deluxe && entity.getEntityWorld() instanceof ServerWorld world) {
+            entity.setCustomer(null);
+            beginAngry(world, data, entity, visit, resolveAngryTarget(world, entity, visit, null), now, cfg);
+            return;
+        }
         if (entity.getEntityWorld() instanceof ServerWorld world) {
             stopActiveClip(world, visit, entity.getEntityPos());
         }
@@ -392,7 +439,142 @@ public final class MarcellVisitManager {
             MarcellSavedData data = MarcellSavedData.get(server);
             MarcellVisit visit = data.findVisit(visitId);
             if (visit != null) {
+                cleanupBalloonGhasts(world, visit);
                 data.removeVisit(visitId);
+            }
+        }
+    }
+
+    public static void onJointOffered(
+            ServerWorld world,
+            MarcellDavisEntity entity,
+            ServerPlayerEntity player,
+            ItemStack jointStack
+    ) {
+        ModConfig rootCfg = ConfigManager.get();
+        if (entity.isDeluxe()) {
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.deluxe_unstopppable",
+                    "He's in Deluxe Rampage mode — no joint can calm him now!"
+            ).formatted(Formatting.RED), true);
+            return;
+        }
+
+        MinecraftServer server = world.getServer();
+        long now = MarcellSavedData.gameTime(server);
+        MarcellSavedData data = MarcellSavedData.get(server);
+        MarcellVisit visit = entity.getVisitId() != null ? data.findVisit(entity.getVisitId()) : null;
+
+        StrainDataComponent strainData = ItemStackUtil.getStrainData(jointStack);
+        StrainDefinition strain = StrainManager.get(strainData.strainId());
+        if (!player.isCreative()) {
+            jointStack.decrement(1);
+        }
+
+        world.spawnParticles(
+                new DustParticleEffect(strain.particleRgbColor(), 1.35f),
+                entity.getX(), entity.getEyeY(), entity.getZ(),
+                14, 0.25, 0.25, 0.25, 0.02
+        );
+        world.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, entity.getX(), entity.getEyeY(), entity.getZ(), 6, 0.2, 0.2, 0.2, 0.02);
+        world.playSound(null, entity.getBlockPos(), SoundEvents.ENTITY_BREEZE_INHALE, SoundCategory.NEUTRAL, 0.85f, 1.0f);
+
+        // Secret Grillmeister OG crossover: calm Marcell and obtain red 1&1 Kundenakquise Deluxe!
+        if ("grillmeister_og".equals(strain.id) && (visit == null || !visit.deluxeAwarded)) {
+            if (visit != null) {
+                visit.deluxeAwarded = true;
+                stopActiveClip(world, visit, entity.getEntityPos());
+                visit.state = MarcellVisit.State.TRADED;
+                visit.stateChangedTick = now;
+                visit.nextEventTick = now + 40L;
+                data.markDirty();
+            }
+            entity.setAngry(false);
+            entity.setCustomer(null);
+            NpcStrainEffectHelper.applyStrainToNpc(world, entity, strain.id, 600);
+
+            player.getInventory().offerOrDrop(KundenakquiseDeluxeItem.createStack());
+            world.playSound(null, player.getBlockPos(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 0.85f, 1.15f);
+            world.playSound(null, entity.getBlockPos(), SoundEvents.BLOCK_CAMPFIRE_CRACKLE, SoundCategory.NEUTRAL, 0.9f, 1.0f);
+            world.spawnParticles(ParticleTypes.FLAME, entity.getX(), entity.getY() + 1.1, entity.getZ(), 18, 0.4, 0.5, 0.4, 0.05);
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.deluxe_unlocked",
+                    "The Grillmeister smoke seals an upgraded deal — you received 1&1 Kundenakquise Deluxe!"
+            ).formatted(Formatting.GOLD, Formatting.BOLD), false);
+            return;
+        }
+
+        // Ender Skunk teleports Marcell away from your doorstep ("wrong address")
+        if ("ender_skunk".equals(strain.id)) {
+            teleportMarcellAway(world, entity);
+            if (visit != null) {
+                stopActiveClip(world, visit, entity.getEntityPos());
+                visit.state = MarcellVisit.State.TRADED;
+                visit.stateChangedTick = now;
+                visit.nextEventTick = now + 25L;
+                data.markDirty();
+            }
+            entity.setAngry(false);
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.marcell_ender_skunk",
+                    "Wrong address! Ender Skunk warped Marcell down the street."
+            ).formatted(Formatting.LIGHT_PURPLE), true);
+            return;
+        }
+
+        // High-speed strains backfire — speed boost then crash without calming him
+        if ("zoomies_diesel".equals(strain.id) || "dsl_16000_haze".equals(strain.id)) {
+            NpcStrainEffectHelper.applyStrainToNpc(world, entity, strain.id, 400);
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.marcell_backfire",
+                    "Careful! High-speed %s just hyped Marcell up!",
+                    strain.displayName
+            ).formatted(Formatting.RED), true);
+            return;
+        }
+
+        // Standard calming strains: soothe anger, extend patience, apply strain reaction, discount phone
+        NpcStrainEffectHelper.applyStrainToNpc(world, entity, strain.id, 600);
+        entity.setAngry(false);
+        int discountPrice = rootCfg.integration.jointDiscountPhonePrice;
+        entity.applyOfferDiscount(discountPrice);
+        if (visit != null) {
+            stopActiveClip(world, visit, entity.getEntityPos());
+            visit.discountedPrice = discountPrice;
+            visit.state = MarcellVisit.State.TRADING_OPEN;
+            visit.stateChangedTick = now;
+            visit.patienceExpiresTick = now + (rootCfg.marcell.timings.patienceTicks * 2L);
+            data.markDirty();
+        }
+        world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, entity.getX(), entity.getEyeY(), entity.getZ(), 10, 0.35, 0.35, 0.35, 0.02);
+        player.sendMessage(Text.translatableWithFallback(
+                "message.hurens0hn-additions.integration.marcell_calmed",
+                "Marcell chills out from the %s — patience doubled & phone discounted to %s emeralds!",
+                strain.displayName,
+                discountPrice
+        ).formatted(Formatting.GREEN), true);
+    }
+
+    private static void teleportMarcellAway(ServerWorld world, MarcellDavisEntity entity) {
+        net.minecraft.util.math.random.Random rand = world.getRandom();
+        Vec3d oldPos = entity.getEntityPos();
+        world.spawnParticles(ParticleTypes.PORTAL, oldPos.x, oldPos.y + 0.9, oldPos.z, 18, 0.3, 0.5, 0.3, 0.1);
+        world.playSound(null, entity.getBlockPos(), SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.NEUTRAL, 0.9f, 1.0f);
+
+        for (int attempt = 0; attempt < 10; attempt++) {
+            double angle = rand.nextDouble() * Math.PI * 2.0;
+            double dist = 8.0 + rand.nextDouble() * 5.0;
+            int tx = MathHelper.floor(oldPos.x + Math.cos(angle) * dist);
+            int tz = MathHelper.floor(oldPos.z + Math.sin(angle) * dist);
+            int baseY = MathHelper.floor(oldPos.y);
+            for (int dy = 3; dy >= -3; dy--) {
+                BlockPos feet = new BlockPos(tx, baseY + dy, tz);
+                if (world.isChunkLoaded(feet) && MarcellDoorFinder.isValidStandingSpot(world, feet)) {
+                    entity.refreshPositionAndAngles(tx + 0.5, feet.getY(), tz + 0.5, entity.getYaw(), 0.0f);
+                    world.spawnParticles(ParticleTypes.PORTAL, tx + 0.5, feet.getY() + 0.9, tz + 0.5, 18, 0.3, 0.5, 0.3, 0.1);
+                    world.playSound(null, feet, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.NEUTRAL, 0.9f, 1.1f);
+                    return;
+                }
             }
         }
     }
@@ -624,6 +806,17 @@ public final class MarcellVisitManager {
 
     @Nullable
     public static MarcellVisit queuePhoneVisit(MinecraftServer server, ServerPlayerEntity caller, ServerPlayerEntity target) {
+        return queuePhoneVisit(server, caller, target, false, null);
+    }
+
+    @Nullable
+    public static MarcellVisit queuePhoneVisit(
+            MinecraftServer server,
+            ServerPlayerEntity caller,
+            ServerPlayerEntity target,
+            boolean deluxe,
+            @Nullable String infusedStrainId
+    ) {
         ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
         MarcellSavedData data = MarcellSavedData.get(server);
         long now = MarcellSavedData.gameTime(server);
@@ -640,11 +833,98 @@ public final class MarcellVisitManager {
         );
         visit.targetUuid = target.getUuid();
         visit.requesterUuid = caller.getUuid();
+        visit.deluxe = deluxe;
+        visit.infusedStrainId = infusedStrainId != null ? infusedStrainId : "";
         visit.stateChangedTick = now;
         visit.nextEventTick = now + delay;
         data.addVisit(visit);
         data.setTargetCooldown(target.getUuid(), now + cfg.phone.targetCooldownTicks);
         return visit;
+    }
+
+    public static boolean tryQueueAmbientVisit(MinecraftServer server, ServerPlayerEntity target) {
+        ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
+        if (!cfg.enabled) {
+            return false;
+        }
+        MarcellSavedData data = MarcellSavedData.get(server);
+        long now = MarcellSavedData.gameTime(server);
+        if (data.isOptedOut(target.getUuid())
+                || PermissionHelper.checkBypass(target, cfg.safeguards.opsBypassByDefault)
+                || data.getTargetCooldownRemaining(target.getUuid(), now) > 0
+                || data.countVisitsForPlayer(target.getUuid()) >= cfg.safeguards.maxVisitsPerPlayer
+                || data.countQueuedVisits() >= cfg.safeguards.maxQueuedVisitsGlobal) {
+            return false;
+        }
+        int delay = 200 + target.getEntityWorld().getRandom().nextInt(401);
+        MarcellVisit visit = new MarcellVisit(
+                UUID.randomUUID(),
+                MarcellVisit.State.QUEUED,
+                MarcellVisit.VisitKind.PHONE_DOOR,
+                target.getEntityWorld().getRegistryKey()
+        );
+        visit.targetUuid = target.getUuid();
+        visit.stateChangedTick = now;
+        visit.nextEventTick = now + delay;
+        data.addVisit(visit);
+        data.setTargetCooldown(target.getUuid(), now + cfg.phone.targetCooldownTicks);
+        return true;
+    }
+
+    public static void queueHotlineWrongNumberVisit(ServerWorld world, BlockPos socketPos, ServerPlayerEntity caller) {
+        ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
+        MinecraftServer server = world.getServer();
+        MarcellSavedData data = MarcellSavedData.get(server);
+        if (!cfg.enabled
+                || data.countQueuedVisits() >= cfg.safeguards.maxQueuedVisitsGlobal
+                || data.countVisitsForPlayer(caller.getUuid()) >= cfg.safeguards.maxVisitsPerPlayer) {
+            return;
+        }
+        long now = MarcellSavedData.gameTime(server);
+        int delay = 200 + world.getRandom().nextInt(301);
+
+        MarcellDoorFinder.DoorSearchResult search = MarcellDoorFinder.findNearestValidDoor(
+                world,
+                socketPos,
+                socketPos,
+                cfg.socket.doorSearchRadius,
+                cfg.socket.allowIronDoors,
+                doorPos -> data.isDoorBusy(world.getRegistryKey(), doorPos)
+        );
+        if (search.match() != null) {
+            MarcellDoorFinder.DoorMatch match = search.match();
+            MarcellVisit visit = new MarcellVisit(
+                    UUID.randomUUID(),
+                    MarcellVisit.State.QUEUED,
+                    MarcellVisit.VisitKind.SOCKET_DOOR,
+                    world.getRegistryKey()
+            );
+            visit.doorPos = match.lowerDoorPos();
+            visit.outsidePos = match.outsideStandPos();
+            visit.socketPos = socketPos.toImmutable();
+            visit.targetUuid = caller.getUuid();
+            visit.requesterUuid = caller.getUuid();
+            visit.stateChangedTick = now;
+            visit.nextEventTick = now + delay;
+            data.addVisit(visit);
+            return;
+        }
+
+        // Fall back to delayed doorless phone arrival if socket has no nearby door
+        if (!data.isOptedOut(caller.getUuid()) && !PermissionHelper.checkBypass(caller, cfg.safeguards.opsBypassByDefault)) {
+            MarcellVisit visit = new MarcellVisit(
+                    UUID.randomUUID(),
+                    MarcellVisit.State.QUEUED,
+                    MarcellVisit.VisitKind.PHONE_DOOR,
+                    world.getRegistryKey()
+            );
+            visit.socketPos = socketPos.toImmutable();
+            visit.targetUuid = caller.getUuid();
+            visit.requesterUuid = caller.getUuid();
+            visit.stateChangedTick = now;
+            visit.nextEventTick = now + delay;
+            data.addVisit(visit);
+        }
     }
 
     private static boolean spawnEntityAt(
@@ -673,8 +953,12 @@ public final class MarcellVisitManager {
         double sy = standPos.getY();
         double sz = standPos.getZ() + 0.5;
         entity.refreshPositionAndAngles(sx, sy, sz, 0.0f, 0.0f);
+        entity.setDeluxe(visit.deluxe);
         entity.applyConfigChanges();
         entity.setVisitId(visit.visitId);
+        if (visit.discountedPrice > 0) {
+            entity.applyOfferDiscount(visit.discountedPrice);
+        }
         entity.lookAt(EntityAnchorArgumentType.EntityAnchor.EYES, lookTarget);
 
         if (!world.spawnEntity(entity)) {
@@ -682,6 +966,12 @@ public final class MarcellVisitManager {
         }
 
         visit.entityUuid = entity.getUuid();
+        if (visit.deluxe) {
+            spawnBalloonGhasts(world, entity, visit);
+        }
+        if (visit.infusedStrainId != null && !visit.infusedStrainId.isBlank()) {
+            NpcStrainEffectHelper.applyStrainToNpc(world, entity, visit.infusedStrainId, 1200);
+        }
         spawnPoofParticles(world, entity.getEntityPos().add(0, 1.0, 0));
         return entity;
     }
@@ -691,6 +981,7 @@ public final class MarcellVisitManager {
         if (world != null) {
             Vec3d center = resolveVisitPos(world, visit);
             SoundPlaybackHelper.stopSoundsNearby(world, center, 48.0, ALL_MARCELL_SOUNDS, null);
+            cleanupBalloonGhasts(world, visit);
 
             if (visit.entityUuid != null && world.getEntity(visit.entityUuid) instanceof MarcellDavisEntity entity) {
                 entity.setCustomer(null);
@@ -717,6 +1008,12 @@ public final class MarcellVisitManager {
                 spawnPoofParticles(world, entity.getEntityPos().add(0, 1.0, 0));
                 entity.discard();
                 cleared++;
+            }
+            for (HappyGhastEntity ghast : world.getEntitiesByType(EntityType.HAPPY_GHAST, LivingEntity::isAlive)) {
+                if (ghast.getCommandTags().contains(BruzzlerProjectileEntity.BALLOON_TAG)) {
+                    ghast.detachLeashWithoutDrop();
+                    ghast.discard();
+                }
             }
         }
         return cleared;
@@ -749,6 +1046,16 @@ public final class MarcellVisitManager {
 
     @Nullable
     public static MarcellVisit spawnInstantVisit(ServerWorld world, ServerPlayerEntity target) {
+        return spawnInstantVisit(world, target, false, null);
+    }
+
+    @Nullable
+    public static MarcellVisit spawnInstantVisit(
+            ServerWorld world,
+            ServerPlayerEntity target,
+            boolean deluxe,
+            @Nullable String infusedStrainId
+    ) {
         MinecraftServer server = world.getServer();
         MarcellSavedData data = MarcellSavedData.get(server);
         ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
@@ -774,6 +1081,8 @@ public final class MarcellVisitManager {
             visit.doorPos = match.lowerDoorPos();
             visit.outsidePos = match.outsideStandPos();
             visit.targetUuid = target.getUuid();
+            visit.deluxe = deluxe;
+            visit.infusedStrainId = infusedStrainId != null ? infusedStrainId : "";
             visit.stateChangedTick = now;
             visit.nextEventTick = now;
             data.addVisit(visit);
@@ -793,6 +1102,8 @@ public final class MarcellVisitManager {
         );
         visit.outsidePos = doorlessPos;
         visit.targetUuid = target.getUuid();
+        visit.deluxe = deluxe;
+        visit.infusedStrainId = infusedStrainId != null ? infusedStrainId : "";
         visit.stateChangedTick = now;
         MarcellDavisEntity spawned = createAndSpawnEntity(world, visit, doorlessPos, target.getEyePos());
         if (spawned == null) {
@@ -802,6 +1113,185 @@ public final class MarcellVisitManager {
         visit.nextEventTick = now + MarcellAudioManifest.getDurationTicks("hello");
         data.addVisit(visit);
         return visit;
+    }
+
+    private static long effectivePatienceTicks(MinecraftServer server, MarcellVisit visit) {
+        ModConfig root = ConfigManager.get();
+        long base = root.marcell.timings.patienceTicks;
+        if (!visit.deluxe && root.integration.enabled && root.integration.atzeDisguisePerksEnabled && visit.targetUuid != null) {
+            ServerPlayerEntity target = server.getPlayerManager().getPlayer(visit.targetUuid);
+            if (IntegrationManager.isWearingAtzeDisguise(target)) {
+                return Math.max(40L, Math.round(base * root.integration.atzeDisguisePatienceMultiplier));
+            }
+        }
+        return base;
+    }
+
+    private static void spawnBalloonGhasts(ServerWorld world, MarcellDavisEntity marcell, MarcellVisit visit) {
+        cleanupBalloonGhasts(world, visit);
+        ModConfig.IntegrationConfig intCfg = ConfigManager.get().integration;
+        int count = Math.max(1, intCfg.deluxeBalloonCount);
+        double radius = 1.65;
+
+        for (int i = 0; i < count; i++) {
+            double angle = (Math.PI * 2.0 * i) / count;
+            double bx = marcell.getX() + Math.cos(angle) * radius;
+            double bz = marcell.getZ() + Math.sin(angle) * radius;
+            double by = clampBalloonHeight(world, bx, bz, marcell.getY() + 2.2, marcell.getY() + 3.6 + (i % 2) * 0.5);
+
+            HappyGhastEntity ghast = EntityType.HAPPY_GHAST.create(world, SpawnReason.EVENT);
+            if (ghast == null) {
+                continue;
+            }
+            ghast.setBaby(true);
+            ghast.setBreedingAge(-240000);
+            ghast.setAiDisabled(true);
+            ghast.setNoGravity(true);
+            ghast.noClip = true;
+            ghast.setInvulnerable(intCfg.deluxeBalloonsInvulnerable);
+            ghast.setSilent(true);
+            ghast.addCommandTag(BruzzlerProjectileEntity.BALLOON_TAG);
+            ghast.refreshPositionAndAngles(bx, by, bz, marcell.getYaw(), 0.0f);
+
+            if (world.spawnEntity(ghast)) {
+                ghast.attachLeash(marcell, true);
+                visit.balloonUuids.add(ghast.getUuid());
+            }
+        }
+    }
+
+    private static void tickBalloonGhasts(
+            MinecraftServer server,
+            ServerWorld world,
+            MarcellSavedData data,
+            MarcellDavisEntity marcell,
+            MarcellVisit visit,
+            long now
+    ) {
+        int total = visit.balloonUuids.size();
+        if (total == 0) {
+            if (now % 20L == 0L && world.isPosLoaded(marcell.getBlockPos())) {
+                spawnBalloonGhasts(world, marcell, visit);
+                data.markDirty();
+            }
+            return;
+        }
+
+        int aliveCount = 0;
+        double radius = 1.65;
+        double orbitSpin = now * 0.04;
+        for (int i = 0; i < total; i++) {
+            UUID balloonId = visit.balloonUuids.get(i);
+            Entity raw = world.getEntity(balloonId);
+            if (!(raw instanceof HappyGhastEntity ghast) || !ghast.isAlive()) {
+                continue;
+            }
+            aliveCount++;
+            if (ghast.getLeashHolder() != marcell) {
+                ghast.attachLeash(marcell, true);
+            }
+            double angle = orbitSpin + (Math.PI * 2.0 * i) / total;
+            double desiredY = marcell.getY() + 3.5 + (i % 2) * 0.5 + Math.sin(now * 0.12 + i * 1.3) * 0.3;
+            double tx = marcell.getX() + Math.cos(angle) * radius;
+            double tz = marcell.getZ() + Math.sin(angle) * radius;
+            double ty = clampBalloonHeight(world, tx, tz, marcell.getY() + 2.1, desiredY);
+
+            Vec3d current = ghast.getEntityPos();
+            Vec3d target = new Vec3d(tx, ty, tz);
+            if (current.squaredDistanceTo(target) > 100.0) {
+                ghast.refreshPositionAndAngles(tx, ty, tz, marcell.getYaw(), 0.0f);
+            } else {
+                Vec3d next = current.lerp(target, 0.35);
+                ghast.setPosition(next.x, next.y, next.z);
+                ghast.setYaw(marcell.getYaw());
+            }
+        }
+
+        if (aliveCount == 0 && now % 20L == 0L && world.isPosLoaded(marcell.getBlockPos())) {
+            spawnBalloonGhasts(world, marcell, visit);
+            data.markDirty();
+        }
+    }
+
+    private static double clampBalloonHeight(ServerWorld world, double x, double z, double minY, double maxY) {
+        int bx = MathHelper.floor(x);
+        int bz = MathHelper.floor(z);
+        for (int y = MathHelper.floor(maxY); y >= MathHelper.floor(minY); y--) {
+            BlockPos pos = new BlockPos(bx, y, bz);
+            if (world.isChunkLoaded(pos)
+                    && world.getBlockState(pos).getCollisionShape(world, pos).isEmpty()
+                    && world.getBlockState(pos.up()).getCollisionShape(world, pos.up()).isEmpty()) {
+                return y + 0.15;
+            }
+        }
+        return minY;
+    }
+
+    private static void cleanupBalloonGhasts(ServerWorld world, MarcellVisit visit) {
+        if (visit.balloonUuids.isEmpty()) {
+            return;
+        }
+        for (UUID id : visit.balloonUuids) {
+            Entity e = world.getEntity(id);
+            if (e instanceof HappyGhastEntity ghast) {
+                ghast.detachLeashWithoutDrop();
+                world.spawnParticles(ParticleTypes.CLOUD, ghast.getX(), ghast.getY() + 0.5, ghast.getZ(), 6, 0.25, 0.25, 0.25, 0.02);
+                ghast.discard();
+            }
+        }
+        visit.balloonUuids.clear();
+    }
+
+    private static void tickAtzeEncounter(
+            ServerWorld world,
+            MarcellSavedData data,
+            MarcellDavisEntity marcell,
+            MarcellVisit visit,
+            long now
+    ) {
+        ModConfig.IntegrationConfig intCfg = ConfigManager.get().integration;
+        if (!intCfg.enabled || !intCfg.atzeMarcellEncounterEnabled) {
+            return;
+        }
+        List<AtzeSchroederEntity> nearbyAtzes = world.getEntitiesByClass(
+                AtzeSchroederEntity.class,
+                marcell.getBoundingBox().expand(12.0),
+                LivingEntity::isAlive
+        );
+        if (nearbyAtzes.isEmpty()) {
+            return;
+        }
+
+        AtzeSchroederEntity atze = nearbyAtzes.get(0);
+        visit.atzeEncounterTriggered = true;
+        marcell.lookAt(EntityAnchorArgumentType.EntityAnchor.EYES, atze.getEyePos());
+        atze.lookAt(EntityAnchorArgumentType.EntityAnchor.EYES, marcell.getEyePos());
+
+        world.spawnParticles(ParticleTypes.NOTE, atze.getX(), atze.getEyeY() + 0.35, atze.getZ(), 4, 0.3, 0.2, 0.3, 0.05);
+        world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, atze.getX(), atze.getEyeY(), atze.getZ(), 6, 0.3, 0.3, 0.3, 0.02);
+        world.spawnParticles(ParticleTypes.ANGRY_VILLAGER, marcell.getX(), marcell.getEyeY() + 0.3, marcell.getZ(), 4, 0.3, 0.2, 0.3, 0.02);
+
+        ItemEntity strayBruzzler = new ItemEntity(EntityType.ITEM, world);
+        strayBruzzler.setStack(BruzzlerItem.createStack(1));
+        strayBruzzler.setPosition(atze.getX(), atze.getY() + 0.8, atze.getZ());
+        world.spawnEntity(strayBruzzler);
+
+        if (!visit.deluxe && (visit.state == MarcellVisit.State.WAITING_AT_DOOR
+                || visit.state == MarcellVisit.State.DOORLESS_WAIT
+                || visit.state == MarcellVisit.State.TRADING_OPEN)) {
+            visit.patienceExpiresTick += 200L;
+        }
+        data.markDirty();
+
+        Text msg = Text.translatableWithFallback(
+                "message.hurens0hn-additions.integration.atze_meets_marcell",
+                "Atze & Marcell lock eyes over sausages vs. DSL — Atze drops a stray Bruzzler!"
+        ).formatted(Formatting.GOLD);
+        for (ServerPlayerEntity sp : world.getPlayers()) {
+            if (sp.squaredDistanceTo(marcell) <= 400.0) {
+                sp.sendMessage(msg, true);
+            }
+        }
     }
 
     private static Vec3d resolveVisitPos(ServerWorld world, MarcellVisit visit) {

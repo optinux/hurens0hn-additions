@@ -2,6 +2,9 @@ package dev.hurens0hn.additions.entity;
 
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
+import dev.hurens0hn.additions.integration.IntegrationSavedData;
+import dev.hurens0hn.additions.integration.NpcStrainEffectHelper;
+import dev.hurens0hn.additions.marcell.MarcellSavedData;
 import dev.hurens0hn.additions.registry.ModEntities;
 import eu.pb4.polymer.core.api.entity.PolymerEntityUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -44,6 +47,7 @@ public final class AtzeSpawnerManager {
             for (ServerWorld world : server.getWorlds()) {
                 for (AtzeSchroederEntity entity : world.getEntitiesByType(ModEntities.ATZE_SCHROEDER, LivingEntity::isAlive)) {
                     entity.cleanupVoiceBubble();
+                    NpcStrainEffectHelper.clearEntity(entity);
                 }
             }
             AtzeProfileHelper.invalidate();
@@ -89,13 +93,21 @@ public final class AtzeSpawnerManager {
         );
         state.markDirty();
 
-        if (world.getRandom().nextInt(100) <= currentChance && trySpawn(world, cfg)) {
+        int rollChance = currentChance;
+        @Nullable ServerPlayerEntity beaconPlayer = ConfigManager.get().integration.enabled
+                ? IntegrationSavedData.get(world.getServer()).findActiveBeaconPlayer(world, MarcellSavedData.gameTime(world.getServer()))
+                : null;
+        if (beaconPlayer != null) {
+            rollChance = Math.min(100, rollChance * 2);
+        }
+
+        if (world.getRandom().nextInt(100) <= rollChance && trySpawn(world, cfg, beaconPlayer)) {
             state.spawnChance = cfg.initialSpawnChancePercent;
             state.markDirty();
         }
     }
 
-    private static boolean trySpawn(ServerWorld world, ModConfig.SpawningConfig cfg) {
+    private static boolean trySpawn(ServerWorld world, ModConfig.SpawningConfig cfg, @Nullable ServerPlayerEntity beaconPlayer) {
         if (cfg.maxConcurrent <= 0) {
             return false;
         }
@@ -105,12 +117,13 @@ public final class AtzeSpawnerManager {
             return false;
         }
 
-        ServerPlayerEntity player = world.getRandomAlivePlayer();
+        ServerPlayerEntity player = beaconPlayer != null ? beaconPlayer : world.getRandomAlivePlayer();
         if (player == null) {
             return true;
         }
 
-        if (cfg.attemptRollDenominator > 1 && world.getRandom().nextInt(cfg.attemptRollDenominator) != 0) {
+        int denom = beaconPlayer != null ? Math.max(1, cfg.attemptRollDenominator / 2) : cfg.attemptRollDenominator;
+        if (denom > 1 && world.getRandom().nextInt(denom) != 0) {
             return false;
         }
 
@@ -143,6 +156,11 @@ public final class AtzeSpawnerManager {
             );
         }
         return true;
+    }
+
+    @Nullable
+    public static BlockPos findSafeSurfaceNear(ServerWorld world, BlockPos anchor, int minDist, int maxDist) {
+        return findSafeLoadedSurfacePos(world, anchor, minDist, maxDist);
     }
 
     @Nullable

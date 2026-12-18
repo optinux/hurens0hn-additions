@@ -3,9 +3,13 @@ package dev.hurens0hn.additions.block;
 import com.mojang.serialization.MapCodec;
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
+import dev.hurens0hn.additions.integration.IntegrationManager;
+import dev.hurens0hn.additions.integration.IntegrationSavedData;
 import dev.hurens0hn.additions.marcell.MarcellDoorFinder;
 import dev.hurens0hn.additions.marcell.MarcellSavedData;
 import dev.hurens0hn.additions.marcell.MarcellVisit;
+import dev.hurens0hn.additions.marcell.MarcellVisitManager;
+import dev.hurens0hn.additions.registry.ModItems;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import dev.hurens0hn.additions.util.PermissionHelper;
 import dev.hurens0hn.additions.util.SoundPlaybackHelper;
@@ -20,6 +24,7 @@ import net.minecraft.block.WallMountedBlock;
 import net.minecraft.block.enums.BlockFace;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -30,6 +35,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.BlockMirror;
 import net.minecraft.util.BlockRotation;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -93,6 +99,72 @@ public class TelefonanschlussBlock extends WallMountedBlock implements PolymerBl
     @Override
     protected BlockState mirror(BlockState state, BlockMirror mirror) {
         return state.rotate(mirror.getRotation(state.get(FACING)));
+    }
+
+    @Override
+    protected ActionResult onUseWithItem(ItemStack stack, BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+        if (world.isClient() || !(world instanceof ServerWorld serverWorld) || !(player instanceof ServerPlayerEntity sp)) {
+            return ActionResult.PASS_TO_DEFAULT_BLOCK_ACTION;
+        }
+        if (sp.isSneaking() || !stack.isOf(ModItems.BRUZZLER)) {
+            return ActionResult.PASS_TO_DEFAULT_BLOCK_ACTION;
+        }
+        ModConfig rootCfg = ConfigManager.get();
+        if (!rootCfg.integration.enabled || !rootCfg.integration.grillHotlineEnabled) {
+            return ActionResult.PASS_TO_DEFAULT_BLOCK_ACTION;
+        }
+        if (!PermissionHelper.check(sp, PermissionHelper.MARCELL_USE, rootCfg.marcell.safeguards.useMinOpLevel)) {
+            sp.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.marcell.no_permission",
+                    "You don't have permission to use the 1&1 line."
+            ).formatted(Formatting.RED), true);
+            return ActionResult.FAIL;
+        }
+
+        MinecraftServer server = serverWorld.getServer();
+        long now = MarcellSavedData.gameTime(server);
+        IntegrationSavedData intData = IntegrationSavedData.get(server);
+        long remaining = intData.getGrillHotlineCooldownRemaining(serverWorld.getRegistryKey(), pos, now);
+        if (remaining > 0L) {
+            long secs = Math.max(1L, (remaining + 19L) / 20L);
+            sp.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.hotline_cooldown",
+                    "Grill-Hotline busy! Wait %ss before calling Atze again.",
+                    secs
+            ).formatted(Formatting.YELLOW), true);
+            return ActionResult.SUCCESS_SERVER;
+        }
+
+        intData.setGrillHotlineCooldown(serverWorld.getRegistryKey(), pos, now + rootCfg.integration.grillHotlineCooldownTicks);
+        if (!sp.isCreative()) {
+            stack.decrement(1);
+        }
+
+        SoundPlaybackHelper.playAtPosition(
+                serverWorld,
+                Vec3d.ofCenter(pos),
+                AssetPathsRegistry.SOUND_MARCELL_DIAL,
+                SoundCategory.BLOCKS,
+                rootCfg.marcell.audio.volume,
+                1.1f,
+                rootCfg.marcell.audio.dialRangeBlocks,
+                rootCfg.marcell.audio.onlyPlayWithServerPack
+        );
+
+        if (serverWorld.getRandom().nextDouble() < rootCfg.integration.grillHotlineWrongNumberChance) {
+            MarcellVisitManager.queueHotlineWrongNumberVisit(serverWorld, pos, sp);
+            sp.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.hotline_wrong_number",
+                    "Wrong number! That sounded suspiciously like 1&1 instead of Atze..."
+            ).formatted(Formatting.RED), true);
+        } else {
+            IntegrationManager.scheduleHotlineAtze(serverWorld, pos, sp);
+            sp.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.hotline_connected",
+                    "Dialed the Grill-Hotline! Atze Schröder is rolling up soon..."
+            ).formatted(Formatting.GOLD), true);
+        }
+        return ActionResult.SUCCESS_SERVER;
     }
 
     @Override

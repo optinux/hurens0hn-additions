@@ -434,6 +434,57 @@ def build_wig_equipment() -> list[list[RGBA]]:
     return c
 
 
+def build_pants_equipment() -> list[list[RGBA]]:
+    """64x32 humanoid_leggings armor texture for Atze's Charcoal Jeans + Silver Belt Buckle."""
+    c = new_canvas(64, 32, T)
+    JEAN = (50, 58, 72, 255)
+    JEAN_HI = (72, 82, 102, 255)
+    JEAN_SH = (34, 40, 51, 255)
+    BELT = (38, 34, 42, 255)
+    BUCKLE = (204, 210, 222, 255)
+
+    # Leg top cap (4..7, 16..19) & leg shaft (0..15, 20..29)
+    fill_rect(c, 4, 16, 4, 4, JEAN)
+    fill_rect(c, 0, 20, 16, 10, JEAN)
+    for py in range(20, 30):
+        for px in range(16):
+            if px % 4 == 1 and py % 3 == 0:
+                c[py][px] = JEAN_HI
+            elif px % 4 == 3:
+                c[py][px] = JEAN_SH
+    fill_rect(c, 0, 29, 16, 1, JEAN_SH)
+
+    # Waist / hip section on torso UV (16..39, 27..31) + pelvis bottom (28..35, 16..19)
+    fill_rect(c, 16, 27, 24, 2, BELT)
+    c[27][23] = BUCKLE
+    c[27][24] = BUCKLE
+    c[28][23] = BUCKLE
+    c[28][24] = BUCKLE
+    fill_rect(c, 16, 29, 24, 3, JEAN)
+    fill_rect(c, 28, 16, 8, 4, JEAN_SH)
+    return c
+
+
+def build_shoes_equipment() -> list[list[RGBA]]:
+    """64x32 humanoid armor layer1 for Atze's Sneakers (legs lower ankle + sole)."""
+    c = new_canvas(64, 32, T)
+    SHOE = (32, 34, 42, 255)
+    SHOE_HI = (58, 62, 74, 255)
+    LACE = (228, 232, 240, 255)
+    SOLE = (182, 186, 196, 255)
+
+    # Bottom cap of foot (8..11, 16..19)
+    fill_rect(c, 8, 16, 4, 4, SOLE)
+    # Sneaker upper around ankle/foot (0..15, 28..30) and light rubber sole (y=31)
+    fill_rect(c, 0, 28, 16, 3, SHOE)
+    for x in (0, 4, 8, 12):
+        c[28][x] = SHOE_HI
+    c[29][5] = LACE
+    c[29][6] = LACE
+    fill_rect(c, 0, 31, 16, 1, SOLE)
+    return c
+
+
 def generate_item_textures() -> None:
     # 1. bruzzler.png (grilled bratwurst sausage with savory char marks + small tray highlight)
     bruzzler_pal = {
@@ -539,10 +590,79 @@ def generate_item_textures() -> None:
         ),
     )
 
+    # 4. atze_pants.png (dark charcoal jeans + silver belt buckle)
+    pants_pal = {
+        ".": T,
+        "O": (18, 22, 28, 255),
+        "B": (42, 36, 40, 255),
+        "M": (212, 218, 228, 255),
+        "D": (34, 40, 52, 255),
+        "J": (52, 60, 76, 255),
+        "H": (76, 88, 110, 255),
+    }
+    write_png(
+        ASSETS / "textures/item/atze_pants.png",
+        grid_to_rows(
+            [
+                "................",
+                "...OOOOOOOOOO...",
+                "...OBBBMMBBBO...",
+                "...OJJJDDJJJO...",
+                "...OJHJOOJHJO...",
+                "...OJJO..OJJO...",
+                "...OJJO..OJJO...",
+                "...OHJO..OJHO...",
+                "...OJDO..ODJO...",
+                "...OJJO..OJJO...",
+                "...OJHJ..JHJO...",
+                "...OJJO..OJJO...",
+                "...ODDO..ODDO...",
+                "...OOOO..OOOO...",
+                "................",
+                "................",
+            ],
+            pants_pal,
+        ),
+    )
+
+    # 5. atze_shoes.png (dark charcoal casual sneakers with crisp white soles & laces)
+    shoes_pal = {
+        ".": T,
+        "O": (16, 18, 22, 255),
+        "D": (32, 34, 42, 255),
+        "H": (62, 66, 78, 255),
+        "L": (232, 236, 244, 255),
+        "S": (186, 190, 200, 255),
+    }
+    write_png(
+        ASSETS / "textures/item/atze_shoes.png",
+        grid_to_rows(
+            [
+                "................",
+                "................",
+                "................",
+                "................",
+                "..OOOO....OOOO..",
+                "..OHHO....OHHO..",
+                "..ODLOO..OOLDO..",
+                ".ODHLDO..ODLHDO.",
+                ".ODDDDD..ODDDDO.",
+                ".OSSSSO..OSSSSO.",
+                ".OOOOOO..OOOOOO.",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+            ],
+            shoes_pal,
+        ),
+    )
+
 
 def generate_models_and_equipment() -> None:
     # Standard 1.21.10 item definitions & generated item models
-    for name in ("bruzzler", "atze_red_shirt", "atze_wig"):
+    for name in ("bruzzler", "atze_red_shirt", "atze_wig", "atze_pants", "atze_shoes"):
         write_json(
             ASSETS / f"items/{name}.json",
             {"model": {"type": "minecraft:model", "model": f"{MOD_ID}:item/{name}"}},
@@ -555,8 +675,8 @@ def generate_models_and_equipment() -> None:
             },
         )
 
-    # 1.21.10 equipment asset definitions
-    for equip_id in ("atze_red_shirt", "atze_wig"):
+    # 1.21.10 equipment asset definitions (humanoid for chest/head/feet, humanoid_leggings for legs)
+    for equip_id in ("atze_red_shirt", "atze_wig", "atze_shoes"):
         write_json(
             ASSETS / f"equipment/{equip_id}.json",
             {
@@ -567,6 +687,16 @@ def generate_models_and_equipment() -> None:
                 }
             },
         )
+    write_json(
+        ASSETS / "equipment/atze_pants.json",
+        {
+            "layers": {
+                "humanoid_leggings": [
+                    {"texture": f"{MOD_ID}:atze_pants"}
+                ]
+            }
+        },
+    )
 
 
 def main() -> None:
@@ -598,6 +728,8 @@ def main() -> None:
 
     write_png(ASSETS / "textures/entity/equipment/humanoid/atze_red_shirt.png", build_shirt_equipment())
     write_png(ASSETS / "textures/entity/equipment/humanoid/atze_wig.png", build_wig_equipment())
+    write_png(ASSETS / "textures/entity/equipment/humanoid_leggings/atze_pants.png", build_pants_equipment())
+    write_png(ASSETS / "textures/entity/equipment/humanoid/atze_shoes.png", build_shoes_equipment())
     generate_item_textures()
     generate_models_and_equipment()
     print(f"Generated Atze assets in {ASSETS} and draft skin in {draft_skin_path}")

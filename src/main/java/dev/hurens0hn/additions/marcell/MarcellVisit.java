@@ -8,6 +8,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -79,6 +81,26 @@ public final class MarcellVisit {
         ).apply(instance, Timers::new));
     }
 
+    public record Extras(
+            boolean deluxe,
+            String infusedStrainId,
+            List<UUID> balloonUuids,
+            int discountedPrice,
+            boolean atzeEncounterTriggered,
+            boolean deluxeAwarded
+    ) {
+        public static final Extras EMPTY = new Extras(false, "", List.of(), 0, false, false);
+
+        public static final Codec<Extras> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.BOOL.optionalFieldOf("deluxe", false).forGetter(Extras::deluxe),
+                Codec.STRING.optionalFieldOf("infusedStrainId", "").forGetter(Extras::infusedStrainId),
+                Uuids.CODEC.listOf().optionalFieldOf("balloonUuids", List.of()).forGetter(Extras::balloonUuids),
+                Codec.INT.optionalFieldOf("discountedPrice", 0).forGetter(Extras::discountedPrice),
+                Codec.BOOL.optionalFieldOf("atzeEncounterTriggered", false).forGetter(Extras::atzeEncounterTriggered),
+                Codec.BOOL.optionalFieldOf("deluxeAwarded", false).forGetter(Extras::deluxeAwarded)
+        ).apply(instance, Extras::new));
+    }
+
     public static final Codec<MarcellVisit> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Uuids.CODEC.fieldOf("visitId").forGetter(v -> v.visitId),
             Codec.STRING.fieldOf("state").forGetter(v -> v.state.name()),
@@ -86,7 +108,8 @@ public final class MarcellVisit {
             Locations.CODEC.fieldOf("locations").forGetter(MarcellVisit::toLocations),
             Actors.CODEC.fieldOf("actors").forGetter(MarcellVisit::toActors),
             Timers.CODEC.fieldOf("timers").forGetter(MarcellVisit::toTimers),
-            Codec.STRING.fieldOf("activeSoundId").forGetter(v -> v.activeSoundId)
+            Codec.STRING.fieldOf("activeSoundId").forGetter(v -> v.activeSoundId),
+            Extras.CODEC.optionalFieldOf("extras", Extras.EMPTY).forGetter(MarcellVisit::toExtras)
     ).apply(instance, MarcellVisit::fromCodec));
 
     public final UUID visitId;
@@ -111,6 +134,12 @@ public final class MarcellVisit {
     public long angryEndsTick;
     public long nextKundenTick;
     public String activeSoundId = "";
+    public boolean deluxe = false;
+    public String infusedStrainId = "";
+    public final List<UUID> balloonUuids = new ArrayList<>();
+    public int discountedPrice = 0;
+    public boolean atzeEncounterTriggered = false;
+    public boolean deluxeAwarded = false;
 
     public MarcellVisit(
             UUID visitId,
@@ -151,6 +180,17 @@ public final class MarcellVisit {
         );
     }
 
+    private Extras toExtras() {
+        return new Extras(
+                deluxe,
+                infusedStrainId != null ? infusedStrainId : "",
+                List.copyOf(balloonUuids),
+                discountedPrice,
+                atzeEncounterTriggered,
+                deluxeAwarded
+        );
+    }
+
     private static MarcellVisit fromCodec(
             UUID visitId,
             String stateName,
@@ -158,7 +198,8 @@ public final class MarcellVisit {
             Locations loc,
             Actors actors,
             Timers timers,
-            String activeSoundId
+            String activeSoundId,
+            Extras extras
     ) {
         State st;
         try {
@@ -185,6 +226,16 @@ public final class MarcellVisit {
         v.angryEndsTick = timers.angryEndsTick();
         v.nextKundenTick = timers.nextKundenTick();
         v.activeSoundId = activeSoundId != null ? activeSoundId : "";
+        if (extras != null) {
+            v.deluxe = extras.deluxe();
+            v.infusedStrainId = extras.infusedStrainId() != null ? extras.infusedStrainId() : "";
+            if (extras.balloonUuids() != null) {
+                v.balloonUuids.addAll(extras.balloonUuids());
+            }
+            v.discountedPrice = extras.discountedPrice();
+            v.atzeEncounterTriggered = extras.atzeEncounterTriggered();
+            v.deluxeAwarded = extras.deluxeAwarded();
+        }
         return v;
     }
 

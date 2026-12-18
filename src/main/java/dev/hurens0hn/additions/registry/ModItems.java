@@ -140,6 +140,40 @@ public final class ModItems {
             new Item.Settings().maxCount(1)
     );
 
+    public static final AtzeWearableItem ATZE_PANTS = register(
+            "atze_pants",
+            settings -> new AtzeWearableItem(
+                    settings,
+                    EquipmentSlot.LEGS,
+                    AssetPathsRegistry.ITEM_ATZE_PANTS,
+                    AssetPathsRegistry.EQUIPMENT_ATZE_PANTS,
+                    Items.LEATHER_LEGGINGS,
+                    AtzeWearableItem.PANTS_FALLBACK_RGB,
+                    "item.hurens0hn-additions.atze_pants",
+                    "Atze's Jeans",
+                    "item.hurens0hn-additions.atze_pants.lore",
+                    "Classic dark denim with a polished belt buckle."
+            ),
+            new Item.Settings().maxCount(1)
+    );
+
+    public static final AtzeWearableItem ATZE_SHOES = register(
+            "atze_shoes",
+            settings -> new AtzeWearableItem(
+                    settings,
+                    EquipmentSlot.FEET,
+                    AssetPathsRegistry.ITEM_ATZE_SHOES,
+                    AssetPathsRegistry.EQUIPMENT_ATZE_SHOES,
+                    Items.LEATHER_BOOTS,
+                    AtzeWearableItem.SHOES_FALLBACK_RGB,
+                    "item.hurens0hn-additions.atze_shoes",
+                    "Atze's Sneakers",
+                    "item.hurens0hn-additions.atze_shoes.lore",
+                    "Crisp soles for strolling around the neighborhood."
+            ),
+            new Item.Settings().maxCount(1)
+    );
+
     public static final PackFallbackBlockItem TELEFONANSCHLUSS = register(
             "telefonanschluss",
             settings -> new PackFallbackBlockItem(ModBlocks.TELEFONANSCHLUSS, settings, Items.STONE_BUTTON),
@@ -154,6 +188,12 @@ public final class ModItems {
     public static final KundenakquiseItem KUNDENAKQUISE = register(
             "kundenakquise",
             KundenakquiseItem::new,
+            new Item.Settings().maxCount(1)
+    );
+
+    public static final KundenakquiseDeluxeItem KUNDENAKQUISE_DELUXE = register(
+            "kundenakquise_deluxe",
+            KundenakquiseDeluxeItem::new,
             new Item.Settings().maxCount(1)
     );
 

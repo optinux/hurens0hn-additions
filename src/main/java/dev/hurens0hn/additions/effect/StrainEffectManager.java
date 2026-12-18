@@ -4,6 +4,11 @@ import dev.hurens0hn.additions.Hurens0hnAdditionsMod;
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.data.StrainDefinition;
 import dev.hurens0hn.additions.data.StrainEffectEntry;
+import dev.hurens0hn.additions.entity.AtzeSchroederEntity;
+import dev.hurens0hn.additions.integration.IntegrationSavedData;
+import dev.hurens0hn.additions.marcell.MarcellSavedData;
+import dev.hurens0hn.additions.marcell.MarcellVisitManager;
+import dev.hurens0hn.additions.registry.ModEntities;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -13,12 +18,14 @@ import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.HungerManager;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -197,6 +204,42 @@ public final class StrainEffectManager {
                     Text.literal(strain.flavorText).formatted(Formatting.GRAY, Formatting.ITALIC)
             ));
         }
+
+        MinecraftServer server = player.getEntityWorld().getServer();
+        if (server != null && ConfigManager.get().integration.enabled) {
+            if ("grillmeister_og".equals(strain.id)) {
+                long now = MarcellSavedData.gameTime(server);
+                IntegrationSavedData.get(server).activateGrillBeacon(player.getUuid(), now + 6000L);
+            } else if ("dsl_16000_haze".equals(strain.id)) {
+                double chance = ConfigManager.get().integration.dslStrainMarcellChance;
+                if (chance > 0.0 && player.getEntityWorld().getRandom().nextDouble() < chance) {
+                    if (MarcellVisitManager.tryQueueAmbientVisit(server, player)) {
+                        player.sendMessage(Text.translatableWithFallback(
+                                "message.hurens0hn-additions.integration.dsl_signal_lost",
+                                "DSL sync dropped! Someone at 1&1 just noticed..."
+                        ).formatted(Formatting.AQUA), true);
+                    }
+                }
+            }
+        }
+    }
+
+    public static boolean hasActiveEffect(UUID playerId) {
+        List<ActiveStrainEffect> list = ACTIVE.get(playerId);
+        return list != null && !list.isEmpty();
+    }
+
+    public static boolean hasActiveStrain(UUID playerId, String strainId) {
+        List<ActiveStrainEffect> list = ACTIVE.get(playerId);
+        if (list == null || strainId == null) {
+            return false;
+        }
+        for (ActiveStrainEffect inst : list) {
+            if (strainId.equals(inst.strain.id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void activateEntry(ServerPlayerEntity player, ActiveStrainEffect active, int index, StrainEffectEntry entry, int duration) {
@@ -210,8 +253,12 @@ public final class StrainEffectManager {
                 ActiveStrainEffect.ActiveBehavior behavior = new ActiveStrainEffect.ActiveBehavior(
                         entry.behavior, duration, entry.safeIntervalTicks()
                 );
-                if ("munchie_saturation".equals(behavior.behaviorId)) {
+                if ("munchie_saturation".equals(behavior.behaviorId) || "grillmeister_aura".equals(behavior.behaviorId)) {
                     behavior.lastFoodLevel = player.getHungerManager().getFoodLevel();
+                }
+                if ("dsl_lag_spike".equals(behavior.behaviorId)) {
+                    behavior.lastSafePos = player.getEntityPos();
+                    behavior.lastSafeDim = player.getEntityWorld().getRegistryKey();
                 }
                 active.activeBehaviors.add(behavior);
             }
@@ -473,9 +520,80 @@ public final class StrainEffectManager {
                     }
                 }
             }
+            case "grillmeister_aura" -> {
+                HungerManager hm = player.getHungerManager();
+                int currentFood = hm.getFoodLevel();
+                if (beh.lastFoodLevel >= 0 && currentFood > beh.lastFoodLevel) {
+                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 100, 0, false, true, true));
+                    world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_CAMPFIRE_CRACKLE, SoundCategory.PLAYERS, 0.8f, 1.15f);
+                }
+                beh.lastFoodLevel = hm.getFoodLevel();
+
+                beh.cooldownTicks -= step;
+                if (beh.cooldownTicks <= 0) {
+                    beh.cooldownTicks = beh.intervalTicks;
+                    world.spawnParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 0.9, player.getZ(), 4, 0.35, 0.35, 0.35, 0.01);
+                    world.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, player.getX(), player.getY() + 1.3, player.getZ(), 2, 0.2, 0.2, 0.2, 0.015);
+                    if (active.elapsedTicks % 80 == 0) {
+                        for (AtzeSchroederEntity atze : world.getEntitiesByType(ModEntities.ATZE_SCHROEDER, LivingEntity::isAlive)) {
+                            if (atze.squaredDistanceTo(player) <= 48.0 * 48.0) {
+                                atze.setWanderTarget(player.getBlockPos());
+                                atze.setPositionTarget(player.getBlockPos(), 16);
+                            }
+                        }
+                    }
+                }
+            }
+            case "dsl_bandwidth" -> {
+                Vec3d vel = player.getVelocity();
+                if (vel.horizontalLengthSquared() > 0.002 || rand.nextInt(3) == 0) {
+                    int color = rand.nextBoolean() ? 0x2E6BFF : 0x7EC8FF;
+                    world.spawnParticles(
+                            new DustParticleEffect(color, 1.3f),
+                            player.getX(), player.getY() + 0.5, player.getZ(),
+                            3, 0.22, 0.2, 0.22, 0.0
+                    );
+                }
+                if (active.elapsedTicks % 50 == 0) {
+                    world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_BIT.value(), SoundCategory.PLAYERS, 0.35f, 1.35f);
+                }
+            }
+            case "dsl_lag_spike" -> {
+                if (beh.lastSafeDim != world.getRegistryKey() || beh.lastSafePos == null) {
+                    beh.lastSafeDim = world.getRegistryKey();
+                    beh.lastSafePos = player.getEntityPos();
+                }
+                beh.cooldownTicks -= step;
+                if (beh.cooldownTicks <= 0) {
+                    beh.cooldownTicks = beh.intervalTicks + rand.nextInt(25);
+                    Vec3d target = beh.lastSafePos;
+                    double distSq = player.squaredDistanceTo(target.x, target.y, target.z);
+                    if (distSq >= 2.25 && distSq <= 36.0 && isSafePosition(world, target)) {
+                        world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.25, 0.4, 0.25, 0.05);
+                        player.teleport(world, target.x, target.y, target.z, Set.of(), player.getYaw(), player.getPitch(), false);
+                        world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_BIT.value(), SoundCategory.PLAYERS, 0.6f, 0.65f);
+                        player.sendMessage(Text.translatableWithFallback(
+                                "message.hurens0hn-additions.integration.dsl_packet_loss",
+                                "Packet loss! Re-syncing 1&1 DSL..."
+                        ).formatted(Formatting.AQUA), true);
+                    }
+                    beh.lastSafePos = player.getEntityPos();
+                } else if (active.elapsedTicks % 20 == 0 && player.isOnGround()) {
+                    beh.lastSafePos = player.getEntityPos();
+                }
+            }
             default -> {
             }
         }
+    }
+
+    private static boolean isSafePosition(ServerWorld world, Vec3d pos) {
+        BlockPos feet = BlockPos.ofFloored(pos);
+        BlockPos head = feet.up();
+        return world.isInBuildLimit(feet)
+                && world.isChunkLoaded(feet)
+                && world.getBlockState(feet).getCollisionShape(world, feet).isEmpty()
+                && world.getBlockState(head).getCollisionShape(world, head).isEmpty();
     }
 
     private static void tryShortBlink(ServerPlayerEntity player, ServerWorld world, Random rand) {

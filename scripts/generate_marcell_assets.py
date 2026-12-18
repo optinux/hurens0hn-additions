@@ -414,6 +414,53 @@ def generate_block_and_item_assets() -> None:
         {"model": {"type": "minecraft:model", "model": f"{MOD_ID}:item/kundenakquise"}},
     )
 
+    # 3. Red Deluxe wired phone icon ("1&1 Kundenakquise Deluxe")
+    deluxe_pal = {
+        ".": T,
+        "O": (72, 12, 16, 255),     # dark crimson outline
+        "B": (196, 30, 38, 255),    # fiery red body
+        "H": (244, 82, 74, 255),    # bright red highlight
+        "D": (136, 18, 24, 255),    # deep red shadow
+        "W": (248, 212, 72, 255),   # gold keypad / trim
+        "C": (48, 54, 66, 255),     # coiled cord
+        "G": (255, 164, 38, 255),   # glowing alert LED
+    }
+    write_png(
+        ASSETS / "textures/item/kundenakquise_deluxe.png",
+        grid_to_rows(
+            [
+                "................",
+                "....OOOOOO......",
+                "...OHHBBBBBO....",
+                "..OBBBOOOOBBO...",
+                "..OBO......OO...",
+                "..OBO....OOO....",
+                "..OBO..OOHHHO...",
+                "..OBO..OBWWBO...",
+                "..OBBO.OBGWBO...",
+                "...OBO.OBWWBO...",
+                "...OCO.OBBBDO...",
+                "....OCOODDDDO...",
+                "...OCO.OOOOOO...",
+                "....OCCO........",
+                ".....OO.........",
+                "................",
+            ],
+            deluxe_pal,
+        ),
+    )
+    write_json(
+        ASSETS / "models/item/kundenakquise_deluxe.json",
+        {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"{MOD_ID}:item/kundenakquise_deluxe"},
+        },
+    )
+    write_json(
+        ASSETS / "items/kundenakquise_deluxe.json",
+        {"model": {"type": "minecraft:model", "model": f"{MOD_ID}:item/kundenakquise_deluxe"}},
+    )
+
 
 def main() -> None:
     SRC_DIR.mkdir(parents=True, exist_ok=True)

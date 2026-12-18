@@ -3,9 +3,14 @@ package dev.hurens0hn.additions.entity;
 import com.mojang.datafixers.util.Pair;
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
+import dev.hurens0hn.additions.integration.IntegrationManager;
+import dev.hurens0hn.additions.integration.NpcStrainEffectHelper;
+import dev.hurens0hn.additions.item.BruzzlerItem;
+import dev.hurens0hn.additions.item.KundenakquiseDeluxeItem;
 import dev.hurens0hn.additions.item.KundenakquiseItem;
 import dev.hurens0hn.additions.marcell.MarcellVisit;
 import dev.hurens0hn.additions.marcell.MarcellVisitManager;
+import dev.hurens0hn.additions.registry.ModItems;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import net.minecraft.component.DataComponentTypes;
@@ -29,6 +34,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
@@ -64,6 +70,8 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
     @Nullable
     private UUID visitId;
     private boolean angry = false;
+    private boolean deluxe = false;
+    private int bruzzlerShootCooldown = 20;
     private boolean orphanedCheckPending = true;
 
     public MarcellDavisEntity(EntityType<? extends MerchantEntity> entityType, World world) {
@@ -78,10 +86,10 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
 
     public static DefaultAttributeContainer.Builder createMarcellAttributes() {
         return MobEntity.createMobAttributes()
-                .add(EntityAttributes.MAX_HEALTH, 20.0)
+                .add(EntityAttributes.MAX_HEALTH, 30.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.5)
                 .add(EntityAttributes.FOLLOW_RANGE, 48.0)
-                .add(EntityAttributes.ATTACK_DAMAGE, 2.0);
+                .add(EntityAttributes.ATTACK_DAMAGE, 6.0);
     }
 
     @Override
@@ -90,7 +98,7 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
         this.goalSelector.add(1, new StopFollowingCustomerGoal(this));
         this.goalSelector.add(1, new LookAtCustomerGoal(this));
         this.goalSelector.add(2, new LongDoorInteractGoal(this, false));
-        this.goalSelector.add(3, new MarcellMeleeGoal(this, 0.65));
+        this.goalSelector.add(3, new MarcellMeleeGoal(this, 0.78));
         this.goalSelector.add(8, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
 
         this.targetSelector.add(1, new RevengeGoal(this));
@@ -100,21 +108,29 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
 
     @Override
     public void applyConfigChanges() {
-        ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
-        setCustomName(Text.literal(cfg.appearance.displayName));
+        ModConfig root = ConfigManager.get();
+        ModConfig.MarcellConfig cfg = root.marcell;
+        if (this.deluxe) {
+            setCustomName(Text.literal(cfg.appearance.displayName + " (DELUXE)").formatted(Formatting.RED, Formatting.BOLD));
+        } else {
+            setCustomName(Text.literal(cfg.appearance.displayName));
+        }
         setCustomNameVisible(cfg.appearance.showNameTag);
         this.experiencePoints = cfg.combat.deathExperiencePoints;
 
+        double targetHp = this.deluxe ? root.integration.deluxeMaxHealth : cfg.combat.maxHealth;
+        double targetDmg = this.deluxe ? root.integration.deluxeMeleeDamage : cfg.combat.attackDamage;
+
         EntityAttributeInstance maxHealth = getAttributeInstance(EntityAttributes.MAX_HEALTH);
         if (maxHealth != null) {
-            maxHealth.setBaseValue(cfg.combat.maxHealth);
-            if (getHealth() > cfg.combat.maxHealth) {
-                setHealth((float) cfg.combat.maxHealth);
+            maxHealth.setBaseValue(targetHp);
+            if (getHealth() > targetHp) {
+                setHealth((float) targetHp);
             }
         }
         EntityAttributeInstance attackDmg = getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
         if (attackDmg != null) {
-            attackDmg.setBaseValue(cfg.combat.attackDamage);
+            attackDmg.setBaseValue(targetDmg);
         }
     }
 
@@ -150,11 +166,28 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
             suitPants.set(DataComponentTypes.DYED_COLOR, new DyedColorComponent(SUIT_PANTS_FALLBACK_RGB));
             out.add(Pair.of(EquipmentSlot.LEGS, suitPants));
         }
-        if (cfg.holdPhone) {
+        if (this.deluxe) {
+            ItemStack deluxePhone = PolymerItemUtils.getPolymerItemStack(KundenakquiseDeluxeItem.createStack(), PacketContext.create(player));
+            out.add(Pair.of(EquipmentSlot.MAINHAND, deluxePhone));
+            ItemStack offhandBruzzler = PolymerItemUtils.getPolymerItemStack(BruzzlerItem.createStack(1), PacketContext.create(player));
+            out.add(Pair.of(EquipmentSlot.OFFHAND, offhandBruzzler));
+        } else if (cfg.holdPhone) {
             ItemStack phone = PolymerItemUtils.getPolymerItemStack(KundenakquiseItem.createStack(), PacketContext.create(player));
             out.add(Pair.of(EquipmentSlot.MAINHAND, phone));
         }
         return out;
+    }
+
+    public boolean isDeluxe() {
+        return this.deluxe;
+    }
+
+    public void setDeluxe(boolean deluxe) {
+        this.deluxe = deluxe;
+        applyConfigChanges();
+        if (deluxe) {
+            setHealth(getMaxHealth());
+        }
     }
 
     @Nullable
@@ -182,12 +215,48 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
     @Override
     public void tickMovement() {
         super.tickMovement();
-        if (getEntityWorld() instanceof ServerWorld serverWorld && this.orphanedCheckPending) {
-            this.orphanedCheckPending = false;
-            if (MarcellVisitManager.isOrphanEntity(serverWorld.getServer(), this)) {
-                discard();
+        if (getEntityWorld() instanceof ServerWorld serverWorld) {
+            if (this.orphanedCheckPending) {
+                this.orphanedCheckPending = false;
+                if (MarcellVisitManager.isOrphanEntity(serverWorld.getServer(), this)) {
+                    discard();
+                    return;
+                }
+            }
+            if (this.deluxe && this.angry && this.isAlive()) {
+                tickDeluxeBruzzlerAttack(serverWorld);
             }
         }
+    }
+
+    private void tickDeluxeBruzzlerAttack(ServerWorld world) {
+        if (--this.bruzzlerShootCooldown > 0) {
+            return;
+        }
+        LivingEntity target = getTarget();
+        if (target == null || !target.isAlive() || target.getEntityWorld() != world) {
+            return;
+        }
+        double sqDist = this.squaredDistanceTo(target);
+        if (sqDist < 9.0 || sqDist > 400.0 || !this.canSee(target)) {
+            return;
+        }
+        ModConfig.IntegrationConfig cfg = ConfigManager.get().integration;
+        this.bruzzlerShootCooldown = cfg.deluxeProjectileCooldownTicks;
+
+        double dx = target.getX() - this.getX();
+        double dy = target.getBodyY(0.5) - this.getEyeY();
+        double dz = target.getZ() - this.getZ();
+        double horiz = Math.sqrt(dx * dx + dz * dz);
+
+        BruzzlerProjectileEntity proj = new BruzzlerProjectileEntity(world, this, cfg.deluxeProjectileDamage);
+        proj.setPosition(this.getX(), this.getEyeY() - 0.1, this.getZ());
+        proj.setVelocity(dx, dy + horiz * 0.14, dz, 1.45f, 2.5f);
+        world.spawnEntity(proj);
+
+        this.swingHand(Hand.OFF_HAND);
+        world.playSound(null, this.getBlockPos(), SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.HOSTILE, 0.9f, 0.85f);
+        world.playSound(null, this.getBlockPos(), SoundEvents.BLOCK_CAMPFIRE_CRACKLE, SoundCategory.HOSTILE, 0.7f, 1.15f);
     }
 
     @Override
@@ -195,6 +264,7 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
         super.writeCustomData(view);
         view.putNullable("MarcellVisitId", Uuids.CODEC, this.visitId);
         view.putBoolean("MarcellAngry", this.angry);
+        view.putBoolean("MarcellDeluxe", this.deluxe);
     }
 
     @Override
@@ -202,8 +272,16 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
         super.readCustomData(view);
         this.visitId = view.read("MarcellVisitId", Uuids.CODEC).orElse(null);
         this.angry = view.getBoolean("MarcellAngry", false);
+        this.deluxe = view.getBoolean("MarcellDeluxe", false);
         this.orphanedCheckPending = true;
         setBreedingAge(Math.max(0, getBreedingAge()));
+        applyConfigChanges();
+    }
+
+    @Override
+    public void onRemoved() {
+        NpcStrainEffectHelper.clearEntity(this);
+        super.onRemoved();
     }
 
     @Override
@@ -217,6 +295,7 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
 
     @Override
     public void onDeath(DamageSource damageSource) {
+        NpcStrainEffectHelper.clearEntity(this);
         if (getEntityWorld() instanceof ServerWorld serverWorld) {
             MarcellVisitManager.onEntityDied(serverWorld, this);
         }
@@ -248,7 +327,13 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
             return ActionResult.PASS;
         }
 
-        ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
+        ModConfig rootCfg = ConfigManager.get();
+        if (held.isOf(ModItems.JOINT) && rootCfg.integration.enabled && rootCfg.integration.jointNpcInteractionsEnabled) {
+            MarcellVisitManager.onJointOffered(serverWorld, this, sp, held);
+            return ActionResult.SUCCESS;
+        }
+
+        ModConfig.MarcellConfig cfg = rootCfg.marcell;
         if (this.angry && cfg.trading.disableTradeWhileAngry) {
             sp.sendMessage(Text.translatableWithFallback(
                     "message.hurens0hn-additions.marcell.angry_no_trade",
@@ -279,6 +364,22 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
             return ActionResult.CONSUME;
         }
 
+        if (!this.deluxe && rootCfg.integration.enabled && rootCfg.integration.atzeDisguisePerksEnabled
+                && IntegrationManager.isWearingAtzeDisguise(sp)) {
+            int vipPrice = rootCfg.integration.atzeDisguisePhonePrice;
+            if (visit == null || visit.discountedPrice == 0 || vipPrice < visit.discountedPrice) {
+                if (visit != null) {
+                    visit.discountedPrice = vipPrice;
+                }
+                applyOfferDiscount(vipPrice);
+            }
+            sp.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.marcell_vip_discount",
+                    "VIP discount! Wearing Atze's look drops the phone price to %s emeralds.",
+                    vipPrice
+            ).formatted(Formatting.GOLD), true);
+        }
+
         TradeOfferList list = this.getOffers();
         if (list.isEmpty()) {
             return ActionResult.CONSUME;
@@ -289,6 +390,28 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
         this.setCustomer(player);
         this.sendOffers(player, this.getDisplayName(), 1);
         return ActionResult.SUCCESS;
+    }
+
+    public void applyOfferDiscount(int newPrice) {
+        ModConfig.MarcellTradingConfig cfg = ConfigManager.get().marcell.trading;
+        Item currency = resolveCurrencyItem(cfg.currencyItem);
+        int merchantXp = cfg.rewardXp ? 2 : 0;
+        int clampedPrice = Math.max(1, Math.min(64, newPrice));
+
+        TradeOfferList list = this.getOffers();
+        int prevUses = !list.isEmpty() ? list.get(0).getUses() : 0;
+        list.clear();
+        TradeOffer offer = new TradeOffer(
+                new TradedItem(currency, clampedPrice),
+                KundenakquiseItem.createStack(),
+                1,
+                merchantXp,
+                0.05f
+        );
+        for (int i = 0; i < prevUses; i++) {
+            offer.use();
+        }
+        list.add(offer);
     }
 
     @Override

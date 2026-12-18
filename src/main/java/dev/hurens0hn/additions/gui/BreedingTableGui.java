@@ -51,8 +51,8 @@ public class BreedingTableGui extends SimpleGui {
                 .setName(Text.literal("Parent Seed A").formatted(Formatting.GREEN)));
         this.setSlot(2, new GuiElementBuilder(Items.AMETHYST_SHARD)
                 .setName(Text.literal("Optional Catalyst").formatted(Formatting.LIGHT_PURPLE))
-                .addLoreLine(Text.literal("Glowstone, Amethyst, Bone Meal,").formatted(Formatting.GRAY))
-                .addLoreLine(Text.literal("Emerald, or Ender Pearl").formatted(Formatting.GRAY)));
+                .addLoreLine(Text.literal("Glowstone, Amethyst, Bone Meal, Emerald,").formatted(Formatting.GRAY))
+                .addLoreLine(Text.literal("Ender Pearl, Bruzzler, or 1&1 Hardware").formatted(Formatting.GRAY)));
         this.setSlot(3, new GuiElementBuilder(Items.LIME_STAINED_GLASS_PANE)
                 .setName(Text.literal("Parent Seed B").formatted(Formatting.GREEN)));
 

@@ -2,10 +2,12 @@ package dev.hurens0hn.additions.gui;
 
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
+import dev.hurens0hn.additions.data.StrainDataComponent;
 import dev.hurens0hn.additions.item.KundenakquiseItem;
 import dev.hurens0hn.additions.marcell.MarcellSavedData;
 import dev.hurens0hn.additions.marcell.MarcellVisit;
 import dev.hurens0hn.additions.marcell.MarcellVisitManager;
+import dev.hurens0hn.additions.registry.ModComponents;
 import dev.hurens0hn.additions.registry.ModItems;
 import dev.hurens0hn.additions.util.PermissionHelper;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
@@ -40,20 +42,33 @@ public class KundenakquiseGui extends SimpleGui {
     };
 
     private final Hand hand;
+    private final boolean deluxe;
     private int page = 0;
 
     public KundenakquiseGui(ServerPlayerEntity player, Hand hand) {
+        this(player, hand, false);
+    }
+
+    public KundenakquiseGui(ServerPlayerEntity player, Hand hand, boolean deluxe) {
         super(ScreenHandlerType.GENERIC_9X6, player, false);
         this.hand = hand;
-        this.setTitle(Text.translatableWithFallback(
-                "gui.hurens0hn-additions.kundenakquise.title",
-                "1&1 Kundenakquise — Select Target"
-        ).formatted(Formatting.DARK_BLUE, Formatting.BOLD));
+        this.deluxe = deluxe;
+        if (deluxe) {
+            this.setTitle(Text.translatableWithFallback(
+                    "gui.hurens0hn-additions.kundenakquise_deluxe.title",
+                    "1&1 Kundenakquise DELUXE — Select Raid Target"
+            ).formatted(Formatting.DARK_RED, Formatting.BOLD));
+        } else {
+            this.setTitle(Text.translatableWithFallback(
+                    "gui.hurens0hn-additions.kundenakquise.title",
+                    "1&1 Kundenakquise — Select Target"
+            ).formatted(Formatting.DARK_BLUE, Formatting.BOLD));
+        }
         render();
     }
 
     private void render() {
-        GuiSlotHelper.fillBackground(this, Items.BLACK_STAINED_GLASS_PANE);
+        GuiSlotHelper.fillBackground(this, this.deluxe ? Items.RED_STAINED_GLASS_PANE : Items.BLACK_STAINED_GLASS_PANE);
 
         MinecraftServer server = player.getEntityWorld().getServer();
         if (server == null) {
@@ -184,7 +199,8 @@ public class KundenakquiseGui extends SimpleGui {
         }
 
         ItemStack held = player.getStackInHand(hand);
-        if (!held.isOf(ModItems.KUNDENAKQUISE)) {
+        boolean validItem = this.deluxe ? held.isOf(ModItems.KUNDENAKQUISE_DELUXE) : held.isOf(ModItems.KUNDENAKQUISE);
+        if (!validItem) {
             player.closeHandledScreen();
             return;
         }
@@ -212,7 +228,9 @@ public class KundenakquiseGui extends SimpleGui {
             return;
         }
 
-        MarcellVisit queued = MarcellVisitManager.queuePhoneVisit(server, player, target);
+        StrainDataComponent infused = held.get(ModComponents.STRAIN_DATA);
+        String infusedId = infused != null ? infused.strainId() : null;
+        MarcellVisit queued = MarcellVisitManager.queuePhoneVisit(server, player, target, this.deluxe, infusedId);
         if (queued == null) {
             render();
             return;
@@ -235,11 +253,19 @@ public class KundenakquiseGui extends SimpleGui {
         }
 
         player.getEntityWorld().playSound(null, player.getBlockPos(), SoundEvents.UI_BUTTON_CLICK.value(), SoundCategory.PLAYERS, 0.7f, 1.2f);
-        player.sendMessage(Text.translatableWithFallback(
-                "message.hurens0hn-additions.marcell.phone_dispatched",
-                "1&1 appointment queued for %s!",
-                target.getName().getString()
-        ).formatted(Formatting.GREEN), false);
+        if (this.deluxe) {
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.marcell.phone_deluxe_dispatched",
+                    "DELUXE 1&1 raid squad queued for %s!",
+                    target.getName().getString()
+            ).formatted(Formatting.RED, Formatting.BOLD), false);
+        } else {
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.marcell.phone_dispatched",
+                    "1&1 appointment queued for %s!",
+                    target.getName().getString()
+            ).formatted(Formatting.GREEN), false);
+        }
         player.closeHandledScreen();
     }
 }

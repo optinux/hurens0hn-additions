@@ -34,8 +34,12 @@ public final class AssetPathsRegistry {
     public static final Identifier ITEM_BRUZZLER = id("bruzzler");
     public static final Identifier ITEM_ATZE_RED_SHIRT = id("atze_red_shirt");
     public static final Identifier ITEM_ATZE_WIG = id("atze_wig");
+    public static final Identifier ITEM_ATZE_PANTS = id("atze_pants");
+    public static final Identifier ITEM_ATZE_SHOES = id("atze_shoes");
     public static final Identifier EQUIPMENT_ATZE_RED_SHIRT = id("atze_red_shirt");
     public static final Identifier EQUIPMENT_ATZE_WIG = id("atze_wig");
+    public static final Identifier EQUIPMENT_ATZE_PANTS = id("atze_pants");
+    public static final Identifier EQUIPMENT_ATZE_SHOES = id("atze_shoes");
     public static final Identifier SOUND_ATZE_VOICE_1 = id("entity.atze.voice_1");
     public static final Identifier SOUND_ATZE_VOICE_2 = id("entity.atze.voice_2");
     public static final Identifier SOUND_ATZE_VOICE_3 = id("entity.atze.voice_3");
@@ -44,6 +48,7 @@ public final class AssetPathsRegistry {
     public static final Identifier ENTITY_SKIN_MARCELL = id("entity/marcell_davis");
     public static final Identifier ITEM_TELEFONANSCHLUSS = id("telefonanschluss");
     public static final Identifier ITEM_KUNDENAKQUISE = id("kundenakquise");
+    public static final Identifier ITEM_KUNDENAKQUISE_DELUXE = id("kundenakquise_deluxe");
     public static final Identifier MODEL_TELEFONANSCHLUSS = id("block/telefonanschluss");
     public static final Identifier DISPLAY_TELEFONANSCHLUSS = ResourcePackExtras.bridgeModel(id("block/telefonanschluss"));
     public static final Identifier SOUND_MARCELL_DIAL = id("marcell.dial");

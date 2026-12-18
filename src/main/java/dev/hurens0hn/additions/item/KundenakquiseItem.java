@@ -2,10 +2,14 @@ package dev.hurens0hn.additions.item;
 
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
+import dev.hurens0hn.additions.data.StrainDataComponent;
+import dev.hurens0hn.additions.data.StrainManager;
 import dev.hurens0hn.additions.gui.KundenakquiseGui;
+import dev.hurens0hn.additions.registry.ModComponents;
 import dev.hurens0hn.additions.registry.ModItems;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import dev.hurens0hn.additions.util.PermissionHelper;
+import dev.hurens0hn.additions.util.StrainTextUtil;
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.minecraft.component.DataComponentTypes;
@@ -83,7 +87,7 @@ public class KundenakquiseItem extends Item implements PolymerItem {
         if (player.getItemCooldownManager().isCoolingDown(stack)) {
             return ActionResult.FAIL;
         }
-        new KundenakquiseGui(player, hand).open();
+        new KundenakquiseGui(player, hand, false).open();
         return ActionResult.SUCCESS_SERVER;
     }
 
@@ -103,5 +107,16 @@ public class KundenakquiseItem extends Item implements PolymerItem {
                 "item.hurens0hn-additions.kundenakquise.lore",
                 "Right-click to dispatch Marcell D'Avis to any online customer."
         ).formatted(Formatting.BLUE, Formatting.ITALIC));
+        appendInfusionTooltip(tooltip, stack);
+    }
+
+    public static void appendInfusionTooltip(List<Text> tooltip, ItemStack stack) {
+        StrainDataComponent strainData = stack.get(ModComponents.STRAIN_DATA);
+        if (strainData != null && strainData.strainId() != null && !strainData.strainId().isBlank()) {
+            tooltip.add(Text.translatableWithFallback(
+                    "item.hurens0hn-additions.kundenakquise.infused",
+                    "Infused Strain: "
+            ).formatted(Formatting.LIGHT_PURPLE).append(StrainTextUtil.coloredStrainName(StrainManager.get(strainData.strainId()))));
+        }
     }
 }

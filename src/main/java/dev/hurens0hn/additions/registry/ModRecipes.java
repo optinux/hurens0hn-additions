@@ -1,6 +1,7 @@
 package dev.hurens0hn.additions.registry;
 
 import dev.hurens0hn.additions.item.JointRollingRecipe;
+import dev.hurens0hn.additions.item.PhoneInfusionRecipe;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.registry.Registries;
@@ -17,6 +18,12 @@ public final class ModRecipes {
             Registries.RECIPE_SERIALIZER,
             AssetPathsRegistry.id("joint_rolling"),
             new JointRollingRecipe.Serializer()
+    );
+
+    public static final RecipeSerializer<PhoneInfusionRecipe> PHONE_INFUSION = Registry.register(
+            Registries.RECIPE_SERIALIZER,
+            AssetPathsRegistry.id("phone_infusion"),
+            new PhoneInfusionRecipe.Serializer()
     );
 
     public static void init() {

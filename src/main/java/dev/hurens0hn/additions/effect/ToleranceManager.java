@@ -45,6 +45,33 @@ public final class ToleranceManager {
         return Math.max(0.35f, 1.0f - (0.14f * capped));
     }
 
+    public static int reduceTolerance(UUID playerId, int stacksToRemove, long serverTick) {
+        ModConfig cfg = ConfigManager.get();
+        int cleared = 0;
+        Deque<Long> deque = HIT_HISTORY.get(playerId);
+        if (deque != null) {
+            pruneExpired(deque, serverTick, cfg.toleranceWindowTicks);
+            while (cleared < stacksToRemove && !deque.isEmpty()) {
+                deque.removeLast();
+                cleared++;
+            }
+            if (deque.isEmpty()) {
+                HIT_HISTORY.remove(playerId);
+            }
+        }
+
+        Long lastSmoke = LAST_SMOKE_TICK.get(playerId);
+        if (lastSmoke != null && cfg.smokeCooldownTicks > 0) {
+            long elapsed = Math.max(0L, serverTick - lastSmoke);
+            long remaining = cfg.smokeCooldownTicks - elapsed;
+            if (remaining > 0L) {
+                long newRemaining = remaining / 2L;
+                LAST_SMOKE_TICK.put(playerId, serverTick - (cfg.smokeCooldownTicks - newRemaining));
+            }
+        }
+        return cleared;
+    }
+
     public static void clear(UUID playerId) {
         HIT_HISTORY.remove(playerId);
         LAST_SMOKE_TICK.remove(playerId);

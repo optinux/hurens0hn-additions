@@ -18,6 +18,7 @@ import dev.hurens0hn.additions.entity.AtzeSpawnerManager;
 import dev.hurens0hn.additions.entity.MannequinProfileHelper;
 import dev.hurens0hn.additions.item.AtzeWearableItem;
 import dev.hurens0hn.additions.item.BruzzlerItem;
+import dev.hurens0hn.additions.item.KundenakquiseDeluxeItem;
 import dev.hurens0hn.additions.item.KundenakquiseItem;
 import dev.hurens0hn.additions.marcell.MarcellAudioManifest;
 import dev.hurens0hn.additions.marcell.MarcellSavedData;
@@ -73,8 +74,11 @@ public final class ModCommands {
         GIVE_ITEMS.put("bruzzler", ModItems.BRUZZLER);
         GIVE_ITEMS.put("atze_red_shirt", ModItems.ATZE_RED_SHIRT);
         GIVE_ITEMS.put("atze_wig", ModItems.ATZE_WIG);
+        GIVE_ITEMS.put("atze_pants", ModItems.ATZE_PANTS);
+        GIVE_ITEMS.put("atze_shoes", ModItems.ATZE_SHOES);
         GIVE_ITEMS.put("telefonanschluss", ModItems.TELEFONANSCHLUSS);
         GIVE_ITEMS.put("kundenakquise", ModItems.KUNDENAKQUISE);
+        GIVE_ITEMS.put("kundenakquise_deluxe", ModItems.KUNDENAKQUISE_DELUXE);
     }
 
     private static final SuggestionProvider<ServerCommandSource> ITEM_SUGGESTIONS = (ctx, builder) ->
@@ -140,9 +144,14 @@ public final class ModCommands {
                             .executes(ModCommands::executeMarcellOptOut))
                     .then(CommandManager.literal("spawn")
                             .requires(ModCommands::hasMarcellAdmin)
-                            .executes(ctx -> executeMarcellSpawn(ctx, ctx.getSource().getPlayerOrThrow()))
+                            .executes(ctx -> executeMarcellSpawn(ctx, ctx.getSource().getPlayerOrThrow(), false))
                             .then(CommandManager.argument("player", EntityArgumentType.player())
-                                    .executes(ctx -> executeMarcellSpawn(ctx, EntityArgumentType.getPlayer(ctx, "player")))))
+                                    .executes(ctx -> executeMarcellSpawn(ctx, EntityArgumentType.getPlayer(ctx, "player"), false))))
+                    .then(CommandManager.literal("spawndeluxe")
+                            .requires(ModCommands::hasMarcellAdmin)
+                            .executes(ctx -> executeMarcellSpawn(ctx, ctx.getSource().getPlayerOrThrow(), true))
+                            .then(CommandManager.argument("player", EntityArgumentType.player())
+                                    .executes(ctx -> executeMarcellSpawn(ctx, EntityArgumentType.getPlayer(ctx, "player"), true))))
                     .then(CommandManager.literal("clear")
                             .requires(ModCommands::hasMarcellAdmin)
                             .executes(ModCommands::executeMarcellClear))
@@ -155,7 +164,7 @@ public final class ModCommands {
                     .then(CommandManager.literal("give")
                             .requires(ModCommands::hasMarcellAdmin)
                             .then(CommandManager.argument("kind", StringArgumentType.word())
-                                    .suggests((ctx, builder) -> CommandSource.suggestMatching(List.of("socket", "phone"), builder))
+                                    .suggests((ctx, builder) -> CommandSource.suggestMatching(List.of("socket", "phone", "deluxe"), builder))
                                     .executes(ctx -> executeMarcellGive(ctx, StringArgumentType.getString(ctx, "kind"), ctx.getSource().getPlayerOrThrow()))
                                     .then(CommandManager.argument("player", EntityArgumentType.player())
                                             .executes(ctx -> executeMarcellGive(
@@ -190,8 +199,14 @@ public final class ModCommands {
             stack = AtzeWearableItem.createRedShirtStack();
         } else if (item == ModItems.ATZE_WIG) {
             stack = AtzeWearableItem.createWigStack();
+        } else if (item == ModItems.ATZE_PANTS) {
+            stack = AtzeWearableItem.createPantsStack();
+        } else if (item == ModItems.ATZE_SHOES) {
+            stack = AtzeWearableItem.createShoesStack();
         } else if (item == ModItems.KUNDENAKQUISE) {
             stack = KundenakquiseItem.createStack();
+        } else if (item == ModItems.KUNDENAKQUISE_DELUXE) {
+            stack = KundenakquiseDeluxeItem.createStack();
         } else {
             stack = new ItemStack(item, Math.min(count, item.getMaxCount()));
         }
@@ -368,9 +383,9 @@ public final class ModCommands {
         return 1;
     }
 
-    private static int executeMarcellSpawn(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity target) {
+    private static int executeMarcellSpawn(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity target, boolean deluxe) {
         ServerWorld world = target.getEntityWorld();
-        MarcellVisit visit = MarcellVisitManager.spawnInstantVisit(world, target);
+        MarcellVisit visit = MarcellVisitManager.spawnInstantVisit(world, target, deluxe, null);
         if (visit == null) {
             ctx.getSource().sendError(Text.translatableWithFallback(
                     "command.hurens0hn-additions.marcell.spawn_failed",
@@ -379,13 +394,13 @@ public final class ModCommands {
             ));
             return 0;
         }
-        String mode = visit.kind == MarcellVisit.VisitKind.PHONE_DOORLESS ? "doorless" : "door";
+        String mode = (deluxe ? "deluxe-" : "") + (visit.kind == MarcellVisit.VisitKind.PHONE_DOORLESS ? "doorless" : "door");
         ctx.getSource().sendFeedback(() -> Text.translatableWithFallback(
                 "command.hurens0hn-additions.marcell.spawned",
                 "Started instant Marcell D'Avis (%s) visit for %s.",
                 mode,
                 target.getName().getString()
-        ).formatted(Formatting.GREEN), true);
+        ).formatted(deluxe ? Formatting.RED : Formatting.GREEN), true);
         return 1;
     }
 
@@ -483,8 +498,10 @@ public final class ModCommands {
             stack = new ItemStack(ModItems.TELEFONANSCHLUSS);
         } else if ("phone".equals(kind)) {
             stack = KundenakquiseItem.createStack();
+        } else if ("deluxe".equals(kind)) {
+            stack = KundenakquiseDeluxeItem.createStack();
         } else {
-            ctx.getSource().sendError(Text.literal("Unknown item '" + kindArg + "'. Use 'socket' or 'phone'."));
+            ctx.getSource().sendError(Text.literal("Unknown item '" + kindArg + "'. Use 'socket', 'phone', or 'deluxe'."));
             return 0;
         }
         ItemStack displayCopy = stack.copy();

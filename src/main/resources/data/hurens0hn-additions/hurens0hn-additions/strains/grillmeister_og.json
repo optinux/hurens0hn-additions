@@ -1,0 +1,40 @@
+{
+  "id": "grillmeister_og",
+  "displayName": "Grillmeister OG",
+  "flavorText": "Secret BBQ crossover strain. Smells suspiciously like sizzling bratwurst.",
+  "tier": "legendary",
+  "color": "#E85D2A",
+  "growthTicks": 3400,
+  "baseYield": 3,
+  "wildDropWeight": 0,
+  "particleColor": "#FF8C3B",
+  "smokeSound": "minecraft:block.campfire.crackle",
+  "actionbarMessage": "The charcoal is glowing. Atze senses a true Grillmeister...",
+  "titleMessage": "GRILLMEISTER OG",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:fire_resistance",
+      "amplifier": 0,
+      "durationTicks": 1200
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:regeneration",
+      "amplifier": 0,
+      "durationTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:saturation",
+      "amplifier": 0,
+      "durationTicks": 80
+    },
+    {
+      "kind": "behavior",
+      "behavior": "grillmeister_aura",
+      "durationTicks": 1200,
+      "intervalTicks": 20
+    }
+  ]
+}

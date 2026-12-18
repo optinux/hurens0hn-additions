@@ -1,0 +1,71 @@
+{
+  "id": "dsl_16000_haze",
+  "displayName": "DSL 16000 Haze",
+  "flavorText": "Secret 1&1 crossover strain. Blazing download speeds until packet loss hits.",
+  "tier": "legendary",
+  "color": "#2E6BFF",
+  "growthTicks": 3600,
+  "baseYield": 3,
+  "wildDropWeight": 0,
+  "particleColor": "#5AA2FF",
+  "smokeSound": "minecraft:block.note_block.bit",
+  "actionbarMessage": "16 Mbit/s synced! Running at peak bandwidth...",
+  "titleMessage": "DSL 16000 HAZE",
+  "effects": [
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:speed",
+      "amplifier": 1,
+      "durationTicks": 500
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:haste",
+      "amplifier": 1,
+      "durationTicks": 500
+    },
+    {
+      "kind": "attribute",
+      "attribute": "minecraft:attack_speed",
+      "value": 0.25,
+      "operation": "add_multiplied_base",
+      "durationTicks": 500
+    },
+    {
+      "kind": "behavior",
+      "behavior": "dsl_bandwidth",
+      "durationTicks": 500,
+      "intervalTicks": 10
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:slowness",
+      "amplifier": 0,
+      "delayTicks": 500,
+      "durationTicks": 320,
+      "message": "Router throttling... sudden packet loss!"
+    },
+    {
+      "kind": "behavior",
+      "behavior": "dsl_lag_spike",
+      "delayTicks": 500,
+      "durationTicks": 320,
+      "intervalTicks": 70
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:speed",
+      "amplifier": 1,
+      "delayTicks": 820,
+      "durationTicks": 360,
+      "message": "Line re-synced! Full speed restored."
+    },
+    {
+      "kind": "mob_effect",
+      "effect": "minecraft:jump_boost",
+      "amplifier": 1,
+      "delayTicks": 820,
+      "durationTicks": 360
+    }
+  ]
+}

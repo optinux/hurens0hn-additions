@@ -3,8 +3,15 @@ package dev.hurens0hn.additions.entity;
 import com.mojang.datafixers.util.Pair;
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
+import dev.hurens0hn.additions.data.StrainDataComponent;
+import dev.hurens0hn.additions.data.StrainDefinition;
+import dev.hurens0hn.additions.data.StrainManager;
+import dev.hurens0hn.additions.integration.IntegrationManager;
+import dev.hurens0hn.additions.integration.NpcStrainEffectHelper;
 import dev.hurens0hn.additions.item.AtzeWearableItem;
 import dev.hurens0hn.additions.item.BruzzlerItem;
+import dev.hurens0hn.additions.registry.ModItems;
+import dev.hurens0hn.additions.util.ItemStackUtil;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.DyedColorComponent;
@@ -22,9 +29,13 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.storage.ReadView;
 import net.minecraft.storage.WriteView;
@@ -56,6 +67,8 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
     private int despawnDelay = 0;
     private int lastVoiceIndex = -1;
     private int nextVoiceTick = -1;
+    private boolean jointRewardGiven = false;
+    private boolean vipGreeted = false;
     private final AtzeVoiceController voiceController = new AtzeVoiceController();
 
     public AtzeSchroederEntity(EntityType<? extends MerchantEntity> entityType, World world) {
@@ -119,6 +132,14 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
             ItemStack wig = new ItemStack(Items.LEATHER_HELMET);
             wig.set(DataComponentTypes.DYED_COLOR, new DyedColorComponent(AtzeWearableItem.WIG_FALLBACK_RGB));
             out.add(Pair.of(EquipmentSlot.HEAD, wig));
+
+            ItemStack pants = new ItemStack(Items.LEATHER_LEGGINGS);
+            pants.set(DataComponentTypes.DYED_COLOR, new DyedColorComponent(AtzeWearableItem.PANTS_FALLBACK_RGB));
+            out.add(Pair.of(EquipmentSlot.LEGS, pants));
+
+            ItemStack shoes = new ItemStack(Items.LEATHER_BOOTS);
+            shoes.set(DataComponentTypes.DYED_COLOR, new DyedColorComponent(AtzeWearableItem.SHOES_FALLBACK_RGB));
+            out.add(Pair.of(EquipmentSlot.FEET, shoes));
         }
         if (ConfigManager.get().atze.appearance.holdBruzzler) {
             ItemStack held = PolymerItemUtils.getPolymerItemStack(BruzzlerItem.createStack(1), PacketContext.create(player));
@@ -139,7 +160,15 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
     @Override
     public void onRemoved() {
         this.voiceController.cleanup();
+        NpcStrainEffectHelper.clearEntity(this);
         super.onRemoved();
+    }
+
+    @Override
+    public void onDeath(DamageSource damageSource) {
+        this.voiceController.cleanup();
+        NpcStrainEffectHelper.clearEntity(this);
+        super.onDeath(damageSource);
     }
 
     public void cleanupVoiceBubble() {
@@ -192,6 +221,8 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
         view.putNullable("wander_target", BlockPos.CODEC, this.wanderTarget);
         view.putInt("LastVoiceIndex", this.lastVoiceIndex);
         view.putInt("NextVoiceTick", this.nextVoiceTick);
+        view.putBoolean("JointRewardGiven", this.jointRewardGiven);
+        view.putBoolean("VipGreeted", this.vipGreeted);
     }
 
     @Override
@@ -201,6 +232,8 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
         this.wanderTarget = view.read("wander_target", BlockPos.CODEC).orElse(null);
         this.lastVoiceIndex = view.getInt("LastVoiceIndex", -1);
         this.nextVoiceTick = view.getInt("NextVoiceTick", -1);
+        this.jointRewardGiven = view.getBoolean("JointRewardGiven", false);
+        this.vipGreeted = view.getBoolean("VipGreeted", false);
         setBreedingAge(Math.max(0, getBreedingAge()));
     }
 
@@ -232,6 +265,18 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
     @Override
     public ActionResult interactMob(PlayerEntity player, Hand hand) {
         ItemStack held = player.getStackInHand(hand);
+        if (held.isOf(ModItems.JOINT) && this.isAlive() && !this.isBaby()) {
+            ModConfig cfg = ConfigManager.get();
+            if (cfg.integration.enabled && cfg.integration.jointNpcInteractionsEnabled) {
+                if (getEntityWorld().isClient()) {
+                    return ActionResult.SUCCESS;
+                }
+                if (getEntityWorld() instanceof ServerWorld serverWorld && player instanceof ServerPlayerEntity sp) {
+                    shareJointWithAtze(serverWorld, sp, held);
+                }
+                return ActionResult.SUCCESS;
+            }
+        }
         if (!held.isOf(Items.VILLAGER_SPAWN_EGG) && this.isAlive() && !this.hasCustomer() && !this.isBaby()) {
             if (hand == Hand.MAIN_HAND) {
                 player.incrementStat(Stats.TALKED_TO_VILLAGER);
@@ -241,20 +286,75 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
                 if (list.isEmpty()) {
                     return ActionResult.CONSUME;
                 }
+                if (player instanceof ServerPlayerEntity sp) {
+                    maybeGiveVipSample(serverWorld, sp);
+                    this.voiceController.onTradeOpen(serverWorld, this, sp);
+                }
                 this.setCustomer(player);
                 this.sendOffers(player, this.getDisplayName(), 1);
-                if (player instanceof ServerPlayerEntity serverPlayer) {
-                    this.voiceController.onTradeOpen(serverWorld, this, serverPlayer);
-                }
             }
             return ActionResult.SUCCESS;
         }
         return super.interactMob(player, hand);
     }
 
+    private void shareJointWithAtze(ServerWorld world, ServerPlayerEntity player, ItemStack jointStack) {
+        StrainDataComponent data = ItemStackUtil.getStrainData(jointStack);
+        StrainDefinition strain = StrainManager.get(data.strainId());
+        if (!player.isCreative()) {
+            jointStack.decrement(1);
+        }
+
+        world.spawnParticles(
+                new DustParticleEffect(strain.particleRgbColor(), 1.35f),
+                getX(), getEyeY(), getZ(),
+                12, 0.25, 0.2, 0.25, 0.02
+        );
+        world.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getEyeY(), getZ(), 6, 0.18, 0.18, 0.18, 0.02);
+        world.playSound(null, getBlockPos(), SoundEvents.ENTITY_BREEZE_INHALE, SoundCategory.NEUTRAL, 0.85f, 1.0f);
+
+        NpcStrainEffectHelper.applyStrainToNpc(world, this, strain.id, 600);
+        if (this.despawnDelay > 0) {
+            this.despawnDelay += 12000;
+        }
+
+        if (!this.jointRewardGiven) {
+            this.jointRewardGiven = true;
+            int bonus = "grillmeister_og".equals(strain.id) ? 3 : 2;
+            player.getInventory().offerOrDrop(BruzzlerItem.createStack(bonus));
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.atze_joint_thanks",
+                    "Atze approves of the herb and hands you %s× Bruzzler!",
+                    bonus
+            ).formatted(net.minecraft.util.Formatting.GOLD), true);
+        } else {
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.atze_joint_puff",
+                    "Atze takes a massive puff and sticks around longer!"
+            ).formatted(net.minecraft.util.Formatting.GREEN), true);
+        }
+    }
+
+    private void maybeGiveVipSample(ServerWorld world, ServerPlayerEntity player) {
+        ModConfig.IntegrationConfig intCfg = ConfigManager.get().integration;
+        if (!intCfg.enabled || !intCfg.atzeDisguisePerksEnabled || this.vipGreeted) {
+            return;
+        }
+        if (IntegrationManager.isWearingAtzeDisguise(player)) {
+            this.vipGreeted = true;
+            player.getInventory().offerOrDrop(BruzzlerItem.createStack(1));
+            world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.NEUTRAL, 0.8f, 1.2f);
+            player.sendMessage(Text.translatableWithFallback(
+                    "message.hurens0hn-additions.integration.atze_vip_sample",
+                    "Atze admires the matching outfit and tosses you a free VIP Bruzzler!"
+            ).formatted(net.minecraft.util.Formatting.GOLD), true);
+        }
+    }
+
     @Override
     protected void fillRecipes() {
-        ModConfig.TradingConfig cfg = ConfigManager.get().atze.trading;
+        ModConfig rootCfg = ConfigManager.get();
+        ModConfig.TradingConfig cfg = rootCfg.atze.trading;
         Item currency = resolveCurrencyItem(cfg.currencyItem);
         int merchantXp = cfg.rewardXp ? 2 : 0;
 
@@ -280,6 +380,60 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
                 merchantXp,
                 0.05f
         ));
+        list.add(new TradeOffer(
+                new TradedItem(currency, cfg.pantsPrice),
+                AtzeWearableItem.createPantsStack(),
+                cfg.pantsMaxUses,
+                merchantXp,
+                0.05f
+        ));
+        list.add(new TradeOffer(
+                new TradedItem(currency, cfg.shoesPrice),
+                AtzeWearableItem.createShoesStack(),
+                cfg.shoesMaxUses,
+                merchantXp,
+                0.05f
+        ));
+
+        if (rootCfg.integration.enabled && rootCfg.integration.atzeBarterEnabled) {
+            addRotatingHerbOffers(list, currency, merchantXp);
+        }
+    }
+
+    private void addRotatingHerbOffers(TradeOfferList list, Item currency, int merchantXp) {
+        List<StrainDefinition> buybackPool = new ArrayList<>();
+        List<StrainDefinition> mysteryPool = new ArrayList<>();
+        for (StrainDefinition def : StrainManager.all()) {
+            int rank = def.tierEnum().rank();
+            if (rank <= 3) {
+                buybackPool.add(def);
+            }
+            if (rank == 2 || rank == 3) {
+                mysteryPool.add(def);
+            }
+        }
+        if (!buybackPool.isEmpty()) {
+            StrainDefinition picked = buybackPool.get(this.random.nextInt(buybackPool.size()));
+            int emeraldPay = Math.min(64, 5 + picked.tierEnum().rank() * 2);
+            list.add(new TradeOffer(
+                    new TradedItem(ModItems.DRIED_BUD, 3),
+                    new ItemStack(currency, emeraldPay),
+                    6,
+                    merchantXp,
+                    0.05f
+            ));
+        }
+        if (!mysteryPool.isEmpty()) {
+            StrainDefinition picked = mysteryPool.get(this.random.nextInt(mysteryPool.size()));
+            int price = 5 + picked.tierEnum().rank();
+            list.add(new TradeOffer(
+                    new TradedItem(currency, Math.min(64, price)),
+                    ItemStackUtil.createStrainStack(ModItems.WEED_SEED, picked.id, 2),
+                    3,
+                    merchantXp,
+                    0.05f
+            ));
+        }
     }
 
     @Override
