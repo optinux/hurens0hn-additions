@@ -160,6 +160,7 @@ public class BreedingTableGui extends SimpleGui {
         }
 
         inv.setStack(INV_OUTPUT, childStack);
+        inv.markDirty();
         PlayerJournalState.discover(player, childData.strainId());
 
         player.getEntityWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.9f, 1.2f);

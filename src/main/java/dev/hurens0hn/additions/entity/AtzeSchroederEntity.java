@@ -235,6 +235,7 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
         this.jointRewardGiven = view.getBoolean("JointRewardGiven", false);
         this.vipGreeted = view.getBoolean("VipGreeted", false);
         setBreedingAge(Math.max(0, getBreedingAge()));
+        applyConfigChanges();
     }
 
     @Override

@@ -151,7 +151,7 @@ public class TelefonanschlussBlock extends WallMountedBlock implements PolymerBl
                 rootCfg.marcell.audio.onlyPlayWithServerPack
         );
 
-        if (serverWorld.getRandom().nextDouble() < rootCfg.integration.grillHotlineWrongNumberChance) {
+        if (rootCfg.marcell.enabled && serverWorld.getRandom().nextDouble() < rootCfg.integration.grillHotlineWrongNumberChance) {
             MarcellVisitManager.queueHotlineWrongNumberVisit(serverWorld, pos, sp);
             sp.sendMessage(Text.translatableWithFallback(
                     "message.hurens0hn-additions.integration.hotline_wrong_number",

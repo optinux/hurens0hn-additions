@@ -31,6 +31,6 @@ public final class ItemStackUtil {
     }
 
     public static boolean sameStrainData(ItemStack a, ItemStack b) {
-        return getStrainData(a).strainId().equals(getStrainData(b).strainId());
+        return getStrainData(a).equals(getStrainData(b));
     }
 }

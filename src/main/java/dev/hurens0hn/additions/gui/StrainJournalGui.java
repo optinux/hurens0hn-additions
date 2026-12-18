@@ -7,13 +7,11 @@ import dev.hurens0hn.additions.data.StrainDefinition;
 import dev.hurens0hn.additions.data.StrainEffectEntry;
 import dev.hurens0hn.additions.data.StrainManager;
 import dev.hurens0hn.additions.data.StrainTier;
-import dev.hurens0hn.additions.registry.ModItems;
-import dev.hurens0hn.additions.util.ItemStackUtil;
+import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import dev.hurens0hn.additions.util.StrainTextUtil;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -90,9 +88,10 @@ public class StrainJournalGui extends SimpleGui {
         }
 
         int totalStrains = StrainManager.all().size();
+        long validDiscovered = discovered.stream().filter(StrainManager::exists).count();
         this.setSlot(49, new GuiElementBuilder(Items.BOOK)
                 .setName(Text.literal("Journal Progress").formatted(Formatting.GOLD, Formatting.BOLD))
-                .addLoreLine(Text.literal("Discovered: " + discovered.size() + " / " + totalStrains).formatted(Formatting.GREEN))
+                .addLoreLine(Text.literal("Discovered: " + validDiscovered + " / " + totalStrains).formatted(Formatting.GREEN))
                 .addLoreLine(Text.literal("Page " + (this.page + 1) + " / " + totalPages).formatted(Formatting.GRAY)));
 
         if (this.page < totalPages - 1) {
@@ -139,8 +138,7 @@ public class StrainJournalGui extends SimpleGui {
             return locked;
         }
 
-        ItemStack iconStack = ItemStackUtil.createStrainStack(ModItems.DRIED_BUD, strain.id, 1);
-        GuiElementBuilder card = GuiElementBuilder.from(iconStack)
+        GuiElementBuilder card = GuiSlotHelper.strainIconBuilder(player, Items.DRIED_KELP, AssetPathsRegistry.ITEM_DRIED_BUD, strain.rgbColor())
                 .setName(StrainTextUtil.coloredStrainName(strain))
                 .addLoreLine(Text.literal("Tier: ").formatted(Formatting.GRAY).append(StrainTextUtil.tierBadge(strain.tierEnum())));
 

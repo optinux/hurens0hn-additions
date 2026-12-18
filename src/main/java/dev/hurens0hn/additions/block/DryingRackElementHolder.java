@@ -19,7 +19,7 @@ import org.joml.Vector3f;
  * Renders the 3D drying rack frame plus up to 4 hanging bud ItemDisplayElements.
  */
 public class DryingRackElementHolder extends ElementHolder {
-    private static final float[] SLOT_OFFSETS = {-0.30f, -0.10f, 0.10f, 0.30f};
+    private static final float[] SLOT_OFFSETS = {-0.225f, -0.075f, 0.075f, 0.225f};
 
     private final ItemDisplayElement rackElement;
     private final ItemDisplayElement[] budElements = new ItemDisplayElement[DryingRackBlockEntity.SLOTS];
@@ -41,7 +41,7 @@ public class DryingRackElementHolder extends ElementHolder {
         for (int i = 0; i < DryingRackBlockEntity.SLOTS; i++) {
             ItemDisplayElement bud = new ItemDisplayElement();
             bud.setItemDisplayContext(ItemDisplayContext.FIXED);
-            bud.setScale(new Vector3f(0.32f, 0.32f, 0.32f));
+            bud.setScale(new Vector3f(0.28f, 0.28f, 0.28f));
             bud.setViewRange(0.9f);
             bud.setItem(ItemStack.EMPTY);
             this.budElements[i] = bud;

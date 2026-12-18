@@ -19,8 +19,10 @@ import dev.hurens0hn.additions.util.ItemStackUtil;
 import dev.hurens0hn.additions.util.PermissionHelper;
 import dev.hurens0hn.additions.util.SoundPlaybackHelper;
 import eu.pb4.polymer.core.api.entity.PolymerEntityUtils;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.DoorBlock;
@@ -40,6 +42,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
@@ -74,7 +77,36 @@ public final class MarcellVisitManager {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 onPlayerDisconnect(server, handler.getPlayer().getUuid())
         );
+        ServerEntityEvents.ENTITY_LOAD.register(MarcellVisitManager::onEntityLoad);
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!world.isClient() && entity.getCommandTags().contains(BruzzlerProjectileEntity.BALLOON_TAG)) {
+                return ActionResult.FAIL;
+            }
+            return ActionResult.PASS;
+        });
         ServerTickEvents.END_SERVER_TICK.register(MarcellVisitManager::tickServer);
+    }
+
+    private static void onEntityLoad(Entity entity, ServerWorld world) {
+        if (!(entity instanceof HappyGhastEntity ghast)
+                || !ghast.getCommandTags().contains(BruzzlerProjectileEntity.BALLOON_TAG)) {
+            return;
+        }
+        MinecraftServer server = world.getServer();
+        MarcellSavedData data = MarcellSavedData.get(server);
+        UUID ghastUuid = ghast.getUuid();
+        for (MarcellVisit v : data.getVisits()) {
+            if (v.hasSpawnedPhase() && v.balloonUuids.contains(ghastUuid)) {
+                return;
+            }
+        }
+        ghast.detachLeashWithoutDrop();
+        server.execute(() -> {
+            if (!ghast.isRemoved()) {
+                ghast.detachLeashWithoutDrop();
+                ghast.discard();
+            }
+        });
     }
 
     private static void onServerStarted(MinecraftServer server) {
@@ -445,6 +477,21 @@ public final class MarcellVisitManager {
         }
     }
 
+    public static void onEntityRemoved(ServerWorld world, MarcellDavisEntity entity) {
+        UUID visitId = entity.getVisitId();
+        if (visitId == null) {
+            return;
+        }
+        MinecraftServer server = world.getServer();
+        MarcellSavedData data = MarcellSavedData.get(server);
+        MarcellVisit visit = data.findVisit(visitId);
+        if (visit != null) {
+            SoundPlaybackHelper.stopSoundsNearby(world, entity.getEntityPos(), 48.0, ALL_MARCELL_SOUNDS, null);
+            cleanupBalloonGhasts(world, visit);
+            data.removeVisit(visitId);
+        }
+    }
+
     public static void onJointOffered(
             ServerWorld world,
             MarcellDavisEntity entity,
@@ -454,7 +501,7 @@ public final class MarcellVisitManager {
         ModConfig rootCfg = ConfigManager.get();
         if (entity.isDeluxe()) {
             player.sendMessage(Text.translatableWithFallback(
-                    "message.hurens0hn-additions.integration.deluxe_unstopppable",
+                    "message.hurens0hn-additions.integration.deluxe_unstoppable",
                     "He's in Deluxe Rampage mode — no joint can calm him now!"
             ).formatted(Formatting.RED), true);
             return;
@@ -541,9 +588,11 @@ public final class MarcellVisitManager {
         if (visit != null) {
             stopActiveClip(world, visit, entity.getEntityPos());
             visit.discountedPrice = discountPrice;
-            visit.state = MarcellVisit.State.TRADING_OPEN;
-            visit.stateChangedTick = now;
-            visit.patienceExpiresTick = now + (rootCfg.marcell.timings.patienceTicks * 2L);
+            if (visit.state != MarcellVisit.State.TRADED) {
+                visit.state = MarcellVisit.State.TRADING_OPEN;
+                visit.stateChangedTick = now;
+                visit.patienceExpiresTick = now + (effectivePatienceTicks(server, visit) * 2L);
+            }
             data.markDirty();
         }
         world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, entity.getX(), entity.getEyeY(), entity.getZ(), 10, 0.35, 0.35, 0.35, 0.02);
@@ -735,13 +784,13 @@ public final class MarcellVisitManager {
                 data.removeVisit(visit.visitId);
                 return;
             }
+            visit.state = MarcellVisit.State.ARRIVING;
+            visit.stateChangedTick = now;
+            visit.nextEventTick = now + cfg.timings.arriveSettleTicks;
             if (!spawnEntityAt(world, visit, visit.outsidePos, Vec3d.ofCenter(visit.doorPos).add(0, 0.6, 0), now, cfg)) {
                 data.removeVisit(visit.visitId);
                 return;
             }
-            visit.state = MarcellVisit.State.ARRIVING;
-            visit.stateChangedTick = now;
-            visit.nextEventTick = now + cfg.timings.arriveSettleTicks;
             data.markDirty();
             return;
         }
@@ -771,13 +820,13 @@ public final class MarcellVisitManager {
             visit.dimension = targetWorld.getRegistryKey();
             visit.doorPos = match.lowerDoorPos();
             visit.outsidePos = match.outsideStandPos();
+            visit.state = MarcellVisit.State.ARRIVING;
+            visit.stateChangedTick = now;
+            visit.nextEventTick = now + cfg.timings.arriveSettleTicks;
             if (!spawnEntityAt(targetWorld, visit, visit.outsidePos, Vec3d.ofCenter(visit.doorPos).add(0, 0.6, 0), now, cfg)) {
                 data.removeVisit(visit.visitId);
                 return;
             }
-            visit.state = MarcellVisit.State.ARRIVING;
-            visit.stateChangedTick = now;
-            visit.nextEventTick = now + cfg.timings.arriveSettleTicks;
             data.markDirty();
             return;
         }
@@ -792,13 +841,13 @@ public final class MarcellVisitManager {
         visit.dimension = targetWorld.getRegistryKey();
         visit.doorPos = null;
         visit.outsidePos = doorlessPos;
+        visit.state = MarcellVisit.State.DOORLESS_HELLO;
+        visit.stateChangedTick = now;
         MarcellDavisEntity entity = createAndSpawnEntity(targetWorld, visit, doorlessPos, target.getEyePos());
         if (entity == null) {
             data.removeVisit(visit.visitId);
             return;
         }
-        visit.state = MarcellVisit.State.DOORLESS_HELLO;
-        visit.stateChangedTick = now;
         playVoiceFromMarcell(targetWorld, entity, visit, AssetPathsRegistry.SOUND_MARCELL_HELLO, cfg.audio.voiceRangeBlocks, cfg);
         visit.nextEventTick = now + MarcellAudioManifest.getDurationTicks("hello");
         data.markDirty();
@@ -1074,7 +1123,7 @@ public final class MarcellVisitManager {
             MarcellDoorFinder.DoorMatch match = search.match();
             MarcellVisit visit = new MarcellVisit(
                     UUID.randomUUID(),
-                    MarcellVisit.State.QUEUED,
+                    MarcellVisit.State.ARRIVING,
                     MarcellVisit.VisitKind.PHONE_DOOR,
                     world.getRegistryKey()
             );
@@ -1084,9 +1133,19 @@ public final class MarcellVisitManager {
             visit.deluxe = deluxe;
             visit.infusedStrainId = infusedStrainId != null ? infusedStrainId : "";
             visit.stateChangedTick = now;
-            visit.nextEventTick = now;
+            visit.nextEventTick = now + cfg.timings.arriveSettleTicks;
             data.addVisit(visit);
-            triggerQueuedVisit(server, data, visit, now, cfg);
+            MarcellDavisEntity spawned = createAndSpawnEntity(
+                    world,
+                    visit,
+                    match.outsideStandPos(),
+                    Vec3d.ofCenter(match.lowerDoorPos()).add(0, 0.6, 0)
+            );
+            if (spawned == null) {
+                data.removeVisit(visit.visitId);
+                return null;
+            }
+            data.markDirty();
             return visit;
         }
 
@@ -1105,13 +1164,15 @@ public final class MarcellVisitManager {
         visit.deluxe = deluxe;
         visit.infusedStrainId = infusedStrainId != null ? infusedStrainId : "";
         visit.stateChangedTick = now;
+        data.addVisit(visit);
         MarcellDavisEntity spawned = createAndSpawnEntity(world, visit, doorlessPos, target.getEyePos());
         if (spawned == null) {
+            data.removeVisit(visit.visitId);
             return null;
         }
         playVoiceFromMarcell(world, spawned, visit, AssetPathsRegistry.SOUND_MARCELL_HELLO, cfg.audio.voiceRangeBlocks, cfg);
         visit.nextEventTick = now + MarcellAudioManifest.getDurationTicks("hello");
-        data.addVisit(visit);
+        data.markDirty();
         return visit;
     }
 
@@ -1127,35 +1188,47 @@ public final class MarcellVisitManager {
         return base;
     }
 
+    private static double balloonOrbitRadius(int count) {
+        if (count <= 1) {
+            return 0.0;
+        }
+        return Math.min(6.5, Math.max(3.8, count * 0.72));
+    }
+
     private static void spawnBalloonGhasts(ServerWorld world, MarcellDavisEntity marcell, MarcellVisit visit) {
         cleanupBalloonGhasts(world, visit);
         ModConfig.IntegrationConfig intCfg = ConfigManager.get().integration;
         int count = Math.max(1, intCfg.deluxeBalloonCount);
-        double radius = 1.65;
+        double radius = balloonOrbitRadius(count);
 
         for (int i = 0; i < count; i++) {
             double angle = (Math.PI * 2.0 * i) / count;
             double bx = marcell.getX() + Math.cos(angle) * radius;
             double bz = marcell.getZ() + Math.sin(angle) * radius;
-            double by = clampBalloonHeight(world, bx, bz, marcell.getY() + 2.2, marcell.getY() + 3.6 + (i % 2) * 0.5);
+            double by = clampBalloonHeight(world, bx, bz, marcell.getY() + 3.2, marcell.getY() + 5.2 + (i % 2) * 1.1);
 
             HappyGhastEntity ghast = EntityType.HAPPY_GHAST.create(world, SpawnReason.EVENT);
             if (ghast == null) {
                 continue;
             }
-            ghast.setBaby(true);
-            ghast.setBreedingAge(-240000);
+            ghast.setBaby(false);
+            ghast.setBreedingAge(0);
             ghast.setAiDisabled(true);
             ghast.setNoGravity(true);
             ghast.noClip = true;
+            ghast.setVelocity(Vec3d.ZERO);
             ghast.setInvulnerable(intCfg.deluxeBalloonsInvulnerable);
             ghast.setSilent(true);
             ghast.addCommandTag(BruzzlerProjectileEntity.BALLOON_TAG);
             ghast.refreshPositionAndAngles(bx, by, bz, marcell.getYaw(), 0.0f);
+            ghast.setBodyYaw(marcell.getYaw());
+            ghast.setHeadYaw(marcell.getYaw());
 
+            visit.balloonUuids.add(ghast.getUuid());
             if (world.spawnEntity(ghast)) {
                 ghast.attachLeash(marcell, true);
-                visit.balloonUuids.add(ghast.getUuid());
+            } else {
+                visit.balloonUuids.remove(ghast.getUuid());
             }
         }
     }
@@ -1168,9 +1241,10 @@ public final class MarcellVisitManager {
             MarcellVisit visit,
             long now
     ) {
+        ModConfig.IntegrationConfig intCfg = ConfigManager.get().integration;
         int total = visit.balloonUuids.size();
         if (total == 0) {
-            if (now % 20L == 0L && world.isPosLoaded(marcell.getBlockPos())) {
+            if (intCfg.deluxeBalloonsInvulnerable && now % 20L == 0L && world.isPosLoaded(marcell.getBlockPos())) {
                 spawnBalloonGhasts(world, marcell, visit);
                 data.markDirty();
             }
@@ -1178,8 +1252,8 @@ public final class MarcellVisitManager {
         }
 
         int aliveCount = 0;
-        double radius = 1.65;
-        double orbitSpin = now * 0.04;
+        double radius = balloonOrbitRadius(total);
+        double orbitSpin = now * 0.025;
         for (int i = 0; i < total; i++) {
             UUID balloonId = visit.balloonUuids.get(i);
             Entity raw = world.getEntity(balloonId);
@@ -1187,14 +1261,21 @@ public final class MarcellVisitManager {
                 continue;
             }
             aliveCount++;
+            ghast.noClip = true;
+            ghast.setNoGravity(true);
+            ghast.setAiDisabled(true);
+            if (ghast.isBaby()) {
+                ghast.setBaby(false);
+                ghast.setBreedingAge(0);
+            }
             if (ghast.getLeashHolder() != marcell) {
                 ghast.attachLeash(marcell, true);
             }
             double angle = orbitSpin + (Math.PI * 2.0 * i) / total;
-            double desiredY = marcell.getY() + 3.5 + (i % 2) * 0.5 + Math.sin(now * 0.12 + i * 1.3) * 0.3;
+            double desiredY = marcell.getY() + 5.2 + (i % 2) * 1.1 + Math.sin(now * 0.12 + i * 1.3) * 0.4;
             double tx = marcell.getX() + Math.cos(angle) * radius;
             double tz = marcell.getZ() + Math.sin(angle) * radius;
-            double ty = clampBalloonHeight(world, tx, tz, marcell.getY() + 2.1, desiredY);
+            double ty = clampBalloonHeight(world, tx, tz, marcell.getY() + 3.2, desiredY);
 
             Vec3d current = ghast.getEntityPos();
             Vec3d target = new Vec3d(tx, ty, tz);
@@ -1205,9 +1286,12 @@ public final class MarcellVisitManager {
                 ghast.setPosition(next.x, next.y, next.z);
                 ghast.setYaw(marcell.getYaw());
             }
+            ghast.setVelocity(Vec3d.ZERO);
+            ghast.setBodyYaw(marcell.getYaw());
+            ghast.setHeadYaw(marcell.getYaw());
         }
 
-        if (aliveCount == 0 && now % 20L == 0L && world.isPosLoaded(marcell.getBlockPos())) {
+        if (aliveCount == 0 && intCfg.deluxeBalloonsInvulnerable && now % 20L == 0L && world.isPosLoaded(marcell.getBlockPos())) {
             spawnBalloonGhasts(world, marcell, visit);
             data.markDirty();
         }
@@ -1216,12 +1300,16 @@ public final class MarcellVisitManager {
     private static double clampBalloonHeight(ServerWorld world, double x, double z, double minY, double maxY) {
         int bx = MathHelper.floor(x);
         int bz = MathHelper.floor(z);
-        for (int y = MathHelper.floor(maxY); y >= MathHelper.floor(minY); y--) {
+        int topY = MathHelper.floor(maxY);
+        int bottomY = MathHelper.floor(minY);
+        for (int y = topY; y >= bottomY; y--) {
             BlockPos pos = new BlockPos(bx, y, bz);
             if (world.isChunkLoaded(pos)
                     && world.getBlockState(pos).getCollisionShape(world, pos).isEmpty()
-                    && world.getBlockState(pos.up()).getCollisionShape(world, pos.up()).isEmpty()) {
-                return y + 0.15;
+                    && world.getBlockState(pos.up(1)).getCollisionShape(world, pos.up(1)).isEmpty()
+                    && world.getBlockState(pos.up(2)).getCollisionShape(world, pos.up(2)).isEmpty()
+                    && world.getBlockState(pos.up(3)).getCollisionShape(world, pos.up(3)).isEmpty()) {
+                return y == topY ? maxY : y + 0.15;
             }
         }
         return minY;
@@ -1235,7 +1323,7 @@ public final class MarcellVisitManager {
             Entity e = world.getEntity(id);
             if (e instanceof HappyGhastEntity ghast) {
                 ghast.detachLeashWithoutDrop();
-                world.spawnParticles(ParticleTypes.CLOUD, ghast.getX(), ghast.getY() + 0.5, ghast.getZ(), 6, 0.25, 0.25, 0.25, 0.02);
+                world.spawnParticles(ParticleTypes.CLOUD, ghast.getX(), ghast.getY() + 2.0, ghast.getZ(), 12, 1.0, 1.0, 1.0, 0.03);
                 ghast.discard();
             }
         }

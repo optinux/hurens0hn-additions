@@ -6,6 +6,7 @@ import dev.hurens0hn.additions.registry.ModItems;
 import dev.hurens0hn.additions.registry.ModRecipes;
 import dev.hurens0hn.additions.util.ItemStackUtil;
 import com.mojang.serialization.MapCodec;
+import dev.hurens0hn.additions.config.ConfigManager;
 import eu.pb4.polymer.core.api.utils.PolymerObject;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.RegistryByteBuf;
@@ -32,6 +33,9 @@ public class PhoneInfusionRecipe extends SpecialCraftingRecipe {
 
     @Override
     public boolean matches(CraftingRecipeInput input, World world) {
+        if (!ConfigManager.get().integration.enabled) {
+            return false;
+        }
         boolean foundPhone = false;
         boolean foundJoint = false;
         for (int i = 0; i < input.size(); i++) {

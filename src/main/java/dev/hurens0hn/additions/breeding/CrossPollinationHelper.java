@@ -50,6 +50,9 @@ public final class CrossPollinationHelper {
                         continue;
                     }
                     cursor.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
+                    if (!world.isPosLoaded(cursor)) {
+                        continue;
+                    }
                     BlockState neighborState = world.getBlockState(cursor);
                     if (neighborState.isOf(ModBlocks.WEED_CROP)
                             && neighborState.get(WeedCropBlock.AGE) >= WeedCropBlock.MAX_AGE - 1

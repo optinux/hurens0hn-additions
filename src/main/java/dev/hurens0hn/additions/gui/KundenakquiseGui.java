@@ -200,7 +200,7 @@ public class KundenakquiseGui extends SimpleGui {
 
         ItemStack held = player.getStackInHand(hand);
         boolean validItem = this.deluxe ? held.isOf(ModItems.KUNDENAKQUISE_DELUXE) : held.isOf(ModItems.KUNDENAKQUISE);
-        if (!validItem) {
+        if (!validItem || player.getItemCooldownManager().isCoolingDown(held)) {
             player.closeHandledScreen();
             return;
         }

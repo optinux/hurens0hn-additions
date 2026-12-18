@@ -13,6 +13,8 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
@@ -45,6 +47,23 @@ public class BruzzlerProjectileEntity extends ThrownItemEntity implements Polyme
     @Override
     public EntityType<?> getPolymerEntityType(PacketContext context) {
         return EntityType.SNOWBALL;
+    }
+
+    @Override
+    protected boolean canHit(Entity entity) {
+        return super.canHit(entity) && entity != this.getOwner() && !entity.getCommandTags().contains(BALLOON_TAG);
+    }
+
+    @Override
+    protected void writeCustomData(WriteView view) {
+        super.writeCustomData(view);
+        view.putFloat("BruzzlerDamage", this.damage);
+    }
+
+    @Override
+    protected void readCustomData(ReadView view) {
+        super.readCustomData(view);
+        this.damage = view.getFloat("BruzzlerDamage", 5.0f);
     }
 
     @Override

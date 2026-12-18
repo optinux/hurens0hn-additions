@@ -115,6 +115,9 @@ public final class IntegrationManager {
         }
 
         long now = MarcellSavedData.gameTime(server);
+        if (tickCounter % 1200L == 0L) {
+            IntegrationSavedData.get(server).clearExpired(now);
+        }
         tickPendingHotlineAtzes(server, now);
         tickActiveShowers(server);
 
@@ -184,11 +187,24 @@ public final class IntegrationManager {
             Random rand = world.getRandom();
             int batch = Math.min(2, shower.remainingDrops);
             for (int i = 0; i < batch; i++) {
-                double angle = rand.nextDouble() * Math.PI * 2.0;
-                double dist = 1.0 + rand.nextDouble() * Math.max(0.5, shower.radius - 1.0);
-                double x = player.getX() + Math.cos(angle) * dist;
-                double z = player.getZ() + Math.sin(angle) * dist;
-                double y = findClearDropHeight(world, MathHelper.floor(x), MathHelper.floor(z), player.getY() + 1.5, player.getY() + 5.2);
+                double x = player.getX();
+                double z = player.getZ();
+                for (int attempt = 0; attempt < 4; attempt++) {
+                    double angle = rand.nextDouble() * Math.PI * 2.0;
+                    double dist = 1.0 + rand.nextDouble() * Math.max(0.5, shower.radius - 1.0);
+                    double candX = player.getX() + Math.cos(angle) * dist;
+                    double candZ = player.getZ() + Math.sin(angle) * dist;
+                    BlockPos torsoPos = BlockPos.ofFloored(candX, player.getY() + 1.0, candZ);
+                    if (world.isChunkLoaded(torsoPos)
+                            && world.isInBuildLimit(torsoPos)
+                            && world.getBlockState(torsoPos).getCollisionShape(world, torsoPos).isEmpty()) {
+                        x = candX;
+                        z = candZ;
+                        break;
+                    }
+                }
+                double clearY = findClearDropHeight(world, MathHelper.floor(x), MathHelper.floor(z), player.getY() + 1.0, player.getY() + 5.2);
+                double y = (x == player.getX() && z == player.getZ()) ? Math.max(player.getY() + 1.2, clearY) : clearY;
 
                 ItemEntity drop = new ItemEntity(EntityType.ITEM, world);
                 drop.setStack(BruzzlerItem.createStack(1));
@@ -208,13 +224,19 @@ public final class IntegrationManager {
     }
 
     private static double findClearDropHeight(ServerWorld world, int x, int z, double minY, double maxY) {
-        for (int y = MathHelper.floor(maxY); y >= MathHelper.floor(minY); y--) {
+        int startY = MathHelper.floor(minY);
+        int endY = MathHelper.floor(maxY);
+        int bestY = -1;
+        for (int y = startY; y <= endY; y++) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (world.isChunkLoaded(pos) && world.getBlockState(pos).getCollisionShape(world, pos).isEmpty()) {
-                return y + 0.35;
+            if (!world.isInBuildLimit(pos)
+                    || !world.isChunkLoaded(pos)
+                    || !world.getBlockState(pos).getCollisionShape(world, pos).isEmpty()) {
+                break;
             }
+            bestY = y;
         }
-        return minY;
+        return bestY >= 0 ? bestY + 0.35 : minY;
     }
 
     private static void tickPendingHotlineAtzes(MinecraftServer server, long now) {
@@ -240,6 +262,9 @@ public final class IntegrationManager {
             BlockPos spawnPos = AtzeSpawnerManager.findSafeSurfaceNear(world, anchor, 3, 12);
             if (spawnPos == null) {
                 spawnPos = anchor.up();
+            }
+            if (!world.isPosLoaded(spawnPos)) {
+                continue;
             }
             AtzeSchroederEntity spawned = AtzeSpawnerManager.spawnManual(world, Vec3d.ofBottomCenter(spawnPos), true);
             if (spawned != null) {

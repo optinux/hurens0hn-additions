@@ -3,6 +3,7 @@ package dev.hurens0hn.additions.gui;
 import dev.hurens0hn.additions.data.StrainDataComponent;
 import dev.hurens0hn.additions.data.StrainManager;
 import dev.hurens0hn.additions.registry.ModItems;
+import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import dev.hurens0hn.additions.util.ItemStackUtil;
 import dev.hurens0hn.additions.util.StrainTextUtil;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
@@ -97,10 +98,10 @@ public class GrinderGui extends SimpleGui {
         GuiElementBuilder rollBtn;
         if (canRoll) {
             StrainDataComponent data = ItemStackUtil.getStrainData(weed);
-            ItemStack preview = ItemStackUtil.createStrainStack(ModItems.JOINT, data, 1);
-            rollBtn = GuiElementBuilder.from(preview)
+            var strain = StrainManager.get(data.strainId());
+            rollBtn = GuiSlotHelper.strainIconBuilder(player, Items.BAMBOO, AssetPathsRegistry.ITEM_JOINT, strain.rgbColor())
                     .setName(Text.literal("Roll ").formatted(Formatting.GREEN, Formatting.BOLD)
-                            .append(StrainTextUtil.coloredStrainName(StrainManager.get(data.strainId())))
+                            .append(StrainTextUtil.coloredStrainName(strain))
                             .append(Text.literal(" Joint").formatted(Formatting.GREEN, Formatting.BOLD)))
                     .addLoreLine(Text.literal("Left-click: Roll 1 | Shift-click: Roll batch").formatted(Formatting.YELLOW))
                     .glow();
@@ -145,6 +146,7 @@ public class GrinderGui extends SimpleGui {
         } else {
             existingOut.increment(toGrind * 2);
         }
+        inv.markDirty();
 
         player.getEntityWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_GRINDSTONE_USE, SoundCategory.PLAYERS, 0.7f, 1.35f);
         refreshButtons();
@@ -168,6 +170,7 @@ public class GrinderGui extends SimpleGui {
         if (weed.isEmpty()) {
             inv.setStack(SLOT_ROLL_WEED, ItemStack.EMPTY);
         }
+        inv.markDirty();
 
         int remaining = count;
         while (remaining > 0) {

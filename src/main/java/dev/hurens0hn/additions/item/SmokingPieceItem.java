@@ -104,7 +104,7 @@ public abstract class SmokingPieceItem extends Item implements PolymerItem {
         // Pack bowl when empty (or partially empty if offhand has ground weed)
         Hand otherHand = hand == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
         ItemStack offStack = player.getStackInHand(otherHand);
-        if ((bowl == null || bowl.charges() <= 0) || offStack.isOf(ModItems.GROUND_WEED)) {
+        if ((bowl == null || bowl.charges() <= 0) || (bowl.charges() < maxCharges && offStack.isOf(ModItems.GROUND_WEED))) {
             if (offStack.isOf(ModItems.GROUND_WEED)) {
                 StrainDataComponent weedData = ItemStackUtil.getStrainData(offStack);
                 StrainDefinition strain = StrainManager.get(weedData.strainId());

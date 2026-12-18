@@ -568,7 +568,7 @@ public final class StrainEffectManager {
                     beh.cooldownTicks = beh.intervalTicks + rand.nextInt(25);
                     Vec3d target = beh.lastSafePos;
                     double distSq = player.squaredDistanceTo(target.x, target.y, target.z);
-                    if (distSq >= 2.25 && distSq <= 36.0 && isSafePosition(world, target)) {
+                    if (!player.hasVehicle() && distSq >= 2.25 && distSq <= 36.0 && isSafePosition(world, target)) {
                         world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.25, 0.4, 0.25, 0.05);
                         player.teleport(world, target.x, target.y, target.z, Set.of(), player.getYaw(), player.getPitch(), false);
                         world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_BIT.value(), SoundCategory.PLAYERS, 0.6f, 0.65f);
@@ -590,13 +590,20 @@ public final class StrainEffectManager {
     private static boolean isSafePosition(ServerWorld world, Vec3d pos) {
         BlockPos feet = BlockPos.ofFloored(pos);
         BlockPos head = feet.up();
+        BlockPos floor = feet.down();
         return world.isInBuildLimit(feet)
                 && world.isChunkLoaded(feet)
+                && !world.getBlockState(floor).getCollisionShape(world, floor).isEmpty()
                 && world.getBlockState(feet).getCollisionShape(world, feet).isEmpty()
-                && world.getBlockState(head).getCollisionShape(world, head).isEmpty();
+                && world.getBlockState(head).getCollisionShape(world, head).isEmpty()
+                && world.getFluidState(feet).isEmpty()
+                && world.getFluidState(head).isEmpty();
     }
 
     private static void tryShortBlink(ServerPlayerEntity player, ServerWorld world, Random rand) {
+        if (player.hasVehicle()) {
+            return;
+        }
         for (int attempt = 0; attempt < 8; attempt++) {
             double dx = (rand.nextDouble() - 0.5) * 12.0;
             double dz = (rand.nextDouble() - 0.5) * 12.0;

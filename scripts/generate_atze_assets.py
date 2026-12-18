@@ -224,18 +224,17 @@ def build_atze_skin() -> list[list[RGBA]]:
     c[11][41] = LENS_HI
     c[11][42] = LENS_A
     c[11][43] = METAL
-    c[11][44] = LENS_HI
-    c[11][45] = LENS_B
+    c[11][44] = METAL
+    c[11][45] = LENS_HI
+    c[11][46] = LENS_A
     c[12][41] = LENS_B
     c[12][42] = LENS_A
-    c[12][44] = LENS_A
     c[12][45] = LENS_B
-    c[12][46] = METAL_DK
-    c[11][46] = LENS_A
+    c[12][46] = LENS_A
     c[13][41] = LENS_A
     c[13][42] = LENS_B
-    c[13][45] = LENS_B
-    c[13][46] = LENS_A
+    c[13][45] = LENS_A
+    c[13][46] = LENS_B
 
     # ------------------------------------------------------------------
     # 3. TORSO: Red Polo Shirt + Collar/Placket Overlay
@@ -614,7 +613,7 @@ def generate_item_textures() -> None:
                 "...OHJO..OJHO...",
                 "...OJDO..ODJO...",
                 "...OJJO..OJJO...",
-                "...OJHJ..JHJO...",
+                "...OHJO..OJHO...",
                 "...OJJO..OJJO...",
                 "...ODDO..ODDO...",
                 "...OOOO..OOOO...",
@@ -646,7 +645,7 @@ def generate_item_textures() -> None:
                 "..OHHO....OHHO..",
                 "..ODLOO..OOLDO..",
                 ".ODHLDO..ODLHDO.",
-                ".ODDDDD..ODDDDO.",
+                ".ODDDDO..ODDDDO.",
                 ".OSSSSO..OSSSSO.",
                 ".OOOOOO..OOOOOO.",
                 "................",

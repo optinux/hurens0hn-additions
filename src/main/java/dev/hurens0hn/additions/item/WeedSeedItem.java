@@ -39,7 +39,7 @@ public class WeedSeedItem extends AbstractStrainItem {
         }
 
         BlockPos plantPos = clickedPos.up();
-        if (!world.getBlockState(plantPos).isReplaceable()) {
+        if (!world.getBlockState(plantPos).isReplaceable() || !world.getFluidState(plantPos).isEmpty()) {
             return ActionResult.PASS;
         }
 

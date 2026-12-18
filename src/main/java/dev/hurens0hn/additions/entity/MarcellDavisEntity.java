@@ -280,6 +280,11 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
 
     @Override
     public void onRemoved() {
+        if (getEntityWorld() instanceof ServerWorld serverWorld
+                && getRemovalReason() != null
+                && getRemovalReason().shouldDestroy()) {
+            MarcellVisitManager.onEntityRemoved(serverWorld, this);
+        }
         NpcStrainEffectHelper.clearEntity(this);
         super.onRemoved();
     }
@@ -344,6 +349,16 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
 
         MarcellVisit visit = this.visitId != null ? MarcellVisitManager.findVisit(serverWorld.getServer(), this.visitId) : null;
         if (visit != null) {
+            if (visit.deluxe && !this.angry && (visit.state == MarcellVisit.State.ARRIVING
+                    || visit.state == MarcellVisit.State.KNOCK_1
+                    || visit.state == MarcellVisit.State.HELLO
+                    || visit.state == MarcellVisit.State.KNOCK_2
+                    || visit.state == MarcellVisit.State.WAITING_AT_DOOR
+                    || visit.state == MarcellVisit.State.DOORLESS_HELLO
+                    || visit.state == MarcellVisit.State.DOORLESS_WAIT)) {
+                MarcellVisitManager.triggerDoorOpened(serverWorld, this, visit, serverWorld.getServer());
+                return ActionResult.SUCCESS;
+            }
             if (visit.state == MarcellVisit.State.DOOR_OPENED) {
                 sp.sendMessage(Text.translatableWithFallback(
                         "message.hurens0hn-additions.marcell.listen_pitch",
@@ -367,17 +382,22 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
         if (!this.deluxe && rootCfg.integration.enabled && rootCfg.integration.atzeDisguisePerksEnabled
                 && IntegrationManager.isWearingAtzeDisguise(sp)) {
             int vipPrice = rootCfg.integration.atzeDisguisePhonePrice;
-            if (visit == null || visit.discountedPrice == 0 || vipPrice < visit.discountedPrice) {
+            TradeOfferList currentOffers = this.getOffers();
+            int currentPrice = !currentOffers.isEmpty()
+                    ? currentOffers.get(0).getOriginalFirstBuyItem().getCount()
+                    : cfg.trading.phonePrice;
+            if ((visit == null || visit.discountedPrice == 0 || vipPrice < visit.discountedPrice)
+                    && vipPrice < currentPrice) {
                 if (visit != null) {
                     visit.discountedPrice = vipPrice;
                 }
                 applyOfferDiscount(vipPrice);
+                sp.sendMessage(Text.translatableWithFallback(
+                        "message.hurens0hn-additions.integration.marcell_vip_discount",
+                        "VIP discount! Wearing Atze's look drops the phone price to %s emeralds.",
+                        vipPrice
+                ).formatted(Formatting.GOLD), true);
             }
-            sp.sendMessage(Text.translatableWithFallback(
-                    "message.hurens0hn-additions.integration.marcell_vip_discount",
-                    "VIP discount! Wearing Atze's look drops the phone price to %s emeralds.",
-                    vipPrice
-            ).formatted(Formatting.GOLD), true);
         }
 
         TradeOfferList list = this.getOffers();

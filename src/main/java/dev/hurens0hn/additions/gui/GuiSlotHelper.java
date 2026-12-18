@@ -1,7 +1,10 @@
 package dev.hurens0hn.additions.gui;
 
+import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.CustomModelDataComponent;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -9,7 +12,9 @@ import net.minecraft.item.Items;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
+import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -55,5 +60,22 @@ public final class GuiSlotHelper {
         return new GuiElementBuilder(Items.BLACK_STAINED_GLASS_PANE)
                 .setName(Text.empty())
                 .hideTooltip();
+    }
+
+    public static GuiElementBuilder strainIconBuilder(
+            ServerPlayerEntity player,
+            Item vanillaFallback,
+            Identifier customModelId,
+            int rgbColor
+    ) {
+        ItemStack stack = new ItemStack(vanillaFallback);
+        if (PolymerResourcePackUtils.hasMainPack(player)) {
+            stack.set(DataComponentTypes.ITEM_MODEL, customModelId);
+            stack.set(
+                    DataComponentTypes.CUSTOM_MODEL_DATA,
+                    new CustomModelDataComponent(List.of(), List.of(), List.of(), List.of(rgbColor))
+            );
+        }
+        return GuiElementBuilder.from(stack);
     }
 }
