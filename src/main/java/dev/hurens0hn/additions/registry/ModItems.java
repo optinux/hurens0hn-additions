@@ -2,6 +2,7 @@ package dev.hurens0hn.additions.registry;
 
 import dev.hurens0hn.additions.item.*;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
@@ -9,6 +10,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import java.util.function.Function;
@@ -135,6 +137,23 @@ public final class ModItems {
                     "item.hurens0hn-additions.atze_wig.lore",
                     "Luxurious curly brown hairpiece of questionable volume."
             ),
+            new Item.Settings().maxCount(1)
+    );
+
+    public static final PackFallbackBlockItem TELEFONANSCHLUSS = register(
+            "telefonanschluss",
+            settings -> new PackFallbackBlockItem(ModBlocks.TELEFONANSCHLUSS, settings, Items.STONE_BUTTON),
+            new Item.Settings()
+                    .maxCount(64)
+                    .component(DataComponentTypes.ITEM_NAME, Text.translatableWithFallback(
+                            "item.hurens0hn-additions.telefonanschluss",
+                            "1&1 Telefonanschluss"
+                    ))
+    );
+
+    public static final KundenakquiseItem KUNDENAKQUISE = register(
+            "kundenakquise",
+            KundenakquiseItem::new,
             new Item.Settings().maxCount(1)
     );
 

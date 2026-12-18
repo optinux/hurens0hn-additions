@@ -25,5 +25,50 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "marcell.dial": {
+    "subtitle": "subtitles.hurens0hn-additions.marcell.dial",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:marcell/dial",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "marcell.knock": {
+    "subtitle": "subtitles.hurens0hn-additions.marcell.knock",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:marcell/knock",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "marcell.hello": {
+    "subtitle": "subtitles.hurens0hn-additions.marcell.hello",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:marcell/hello",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "marcell.anruf": {
+    "subtitle": "subtitles.hurens0hn-additions.marcell.anruf",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:marcell/anruf",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "marcell.kunden": {
+    "subtitle": "subtitles.hurens0hn-additions.marcell.kunden",
+    "sounds": [
+      {
+        "name": "hurens0hn-additions:marcell/kunden",
+        "attenuation_distance": 28
+      }
+    ]
   }
 }

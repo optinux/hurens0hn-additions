@@ -2,6 +2,7 @@ package dev.hurens0hn.additions.registry;
 
 import dev.hurens0hn.additions.block.BreedingTableBlock;
 import dev.hurens0hn.additions.block.DryingRackBlock;
+import dev.hurens0hn.additions.block.TelefonanschlussBlock;
 import dev.hurens0hn.additions.block.WeedCropBlock;
 import dev.hurens0hn.additions.util.AssetPathsRegistry;
 import net.minecraft.block.AbstractBlock;
@@ -47,6 +48,15 @@ public final class ModBlocks {
             AbstractBlock.Settings.create()
                     .strength(2.0f, 3.0f)
                     .sounds(BlockSoundGroup.WOOD)
+    );
+
+    public static final TelefonanschlussBlock TELEFONANSCHLUSS = register(
+            "telefonanschluss",
+            TelefonanschlussBlock::new,
+            AbstractBlock.Settings.create()
+                    .noCollision()
+                    .strength(1.0f, 1.5f)
+                    .sounds(BlockSoundGroup.STONE)
     );
 
     static <T extends Block> T register(String name, Function<AbstractBlock.Settings, T> factory, AbstractBlock.Settings settings) {

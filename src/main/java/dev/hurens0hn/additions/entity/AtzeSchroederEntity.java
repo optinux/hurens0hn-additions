@@ -5,12 +5,10 @@ import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
 import dev.hurens0hn.additions.item.AtzeWearableItem;
 import dev.hurens0hn.additions.item.BruzzlerItem;
-import dev.hurens0hn.additions.mixin.MannequinEntityAccessor;
-import dev.hurens0hn.additions.mixin.PlayerLikeEntityAccessor;
-import eu.pb4.polymer.core.api.entity.PolymerEntity;
 import eu.pb4.polymer.core.api.item.PolymerItemUtils;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.DyedColorComponent;
+import net.minecraft.component.type.ProfileComponent;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ExperienceOrbEntity;
@@ -18,28 +16,21 @@ import net.minecraft.entity.ai.goal.*;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.mob.*;
 import net.minecraft.entity.passive.MerchantEntity;
-import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.storage.ReadView;
 import net.minecraft.storage.WriteView;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.village.TradeOffer;
@@ -58,8 +49,7 @@ import java.util.Optional;
  * Server-side Atze Schröder wandering merchant rendered on vanilla 1.21.9+ clients as a Mannequin
  * with Wandering Trader AI, persistence, and configurable invulnerability/drops.
  */
-public class AtzeSchroederEntity extends MerchantEntity implements PolymerEntity {
-    private static final byte ALL_SKIN_LAYERS = 0x7F;
+public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
 
     @Nullable
     private BlockPos wanderTarget;
@@ -101,6 +91,7 @@ public class AtzeSchroederEntity extends MerchantEntity implements PolymerEntity
         this.goalSelector.add(10, new LookAtEntityGoal(this, MobEntity.class, 8.0f));
     }
 
+    @Override
     public void applyConfigChanges() {
         ModConfig.AtzeConfig cfg = ConfigManager.get().atze;
         setCustomName(Text.literal(cfg.appearance.displayName));
@@ -108,37 +99,13 @@ public class AtzeSchroederEntity extends MerchantEntity implements PolymerEntity
     }
 
     @Override
-    public EntityType<?> getPolymerEntityType(PacketContext context) {
-        return EntityType.MANNEQUIN;
+    protected ProfileComponent resolveClientProfile(@Nullable ServerPlayerEntity player) {
+        return AtzeProfileHelper.resolveForPlayer(player);
     }
 
     @Override
-    public void modifyRawTrackedData(List<DataTracker.SerializedEntry<?>> data, ServerPlayerEntity player, boolean initial) {
-        int mannequinStartId = PlayerLikeEntityAccessor.getMainArmId().id();
-        data.removeIf(entry -> entry.id() >= mannequinStartId);
-
-        if (initial) {
-            data.add(DataTracker.SerializedEntry.of(
-                    PlayerLikeEntityAccessor.getMainArmId(),
-                    (byte) Arm.RIGHT.getId()
-            ));
-            data.add(DataTracker.SerializedEntry.of(
-                    PlayerLikeEntityAccessor.getPlayerModeCustomizationId(),
-                    ALL_SKIN_LAYERS
-            ));
-            data.add(DataTracker.SerializedEntry.of(
-                    MannequinEntityAccessor.getProfile(),
-                    AtzeProfileHelper.resolveForPlayer(player)
-            ));
-            data.add(DataTracker.SerializedEntry.of(
-                    MannequinEntityAccessor.getImmovable(),
-                    Boolean.FALSE
-            ));
-            data.add(DataTracker.SerializedEntry.of(
-                    MannequinEntityAccessor.getDescription(),
-                    resolveDescriptionSubtitle()
-            ));
-        }
+    protected Optional<Text> resolveDescriptionSubtitle() {
+        return optionalSubtitle(ConfigManager.get().atze.appearance.descriptionSubtitle);
     }
 
     @Override
@@ -158,14 +125,6 @@ public class AtzeSchroederEntity extends MerchantEntity implements PolymerEntity
             out.add(Pair.of(EquipmentSlot.MAINHAND, held));
         }
         return out;
-    }
-
-    private Optional<Text> resolveDescriptionSubtitle() {
-        String subtitle = ConfigManager.get().atze.appearance.descriptionSubtitle;
-        if (subtitle == null || subtitle.isBlank()) {
-            return Optional.empty();
-        }
-        return Optional.of(Text.literal(subtitle));
     }
 
     @Override
@@ -271,16 +230,6 @@ public class AtzeSchroederEntity extends MerchantEntity implements PolymerEntity
     }
 
     @Override
-    public boolean isLeveledMerchant() {
-        return false;
-    }
-
-    @Override
-    public boolean canRefreshTrades() {
-        return false;
-    }
-
-    @Override
     public ActionResult interactMob(PlayerEntity player, Hand hand) {
         ItemStack held = player.getStackInHand(hand);
         if (!held.isOf(Items.VILLAGER_SPAWN_EGG) && this.isAlive() && !this.hasCustomer() && !this.isBaby()) {
@@ -345,49 +294,6 @@ public class AtzeSchroederEntity extends MerchantEntity implements PolymerEntity
                     xp
             ));
         }
-    }
-
-    private static Item resolveCurrencyItem(String rawId) {
-        Identifier id = Identifier.tryParse(rawId);
-        if (id != null && Registries.ITEM.containsId(id)) {
-            Item item = Registries.ITEM.get(id);
-            if (item != Items.AIR) {
-                return item;
-            }
-        }
-        return Items.EMERALD;
-    }
-
-    @Override
-    @Nullable
-    public PassiveEntity createChild(ServerWorld world, PassiveEntity entity) {
-        return null;
-    }
-
-    @Override
-    @Nullable
-    protected SoundEvent getAmbientSound() {
-        return null;
-    }
-
-    @Override
-    protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENTITY_PLAYER_HURT;
-    }
-
-    @Override
-    protected SoundEvent getDeathSound() {
-        return SoundEvents.ENTITY_PLAYER_DEATH;
-    }
-
-    @Override
-    public SoundEvent getYesSound() {
-        return SoundEvents.ENTITY_VILLAGER_YES;
-    }
-
-    @Override
-    protected SoundEvent getTradingSound(boolean sold) {
-        return sold ? SoundEvents.ENTITY_VILLAGER_YES : SoundEvents.ENTITY_VILLAGER_NO;
     }
 
     private static class WanderToTargetGoal extends Goal {

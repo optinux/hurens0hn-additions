@@ -7,6 +7,8 @@ import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.data.StrainManager;
 import dev.hurens0hn.additions.effect.StrainEffectManager;
 import dev.hurens0hn.additions.entity.AtzeSpawnerManager;
+import dev.hurens0hn.additions.marcell.MarcellAudioManifest;
+import dev.hurens0hn.additions.marcell.MarcellVisitManager;
 import dev.hurens0hn.additions.registry.ModBlockEntities;
 import dev.hurens0hn.additions.registry.ModBlocks;
 import dev.hurens0hn.additions.registry.ModCommands;
@@ -52,6 +54,8 @@ public class Hurens0hnAdditionsMod implements ModInitializer {
         BreedingManager.init();
         StrainEffectManager.init();
         AtzeSpawnerManager.init();
+        MarcellAudioManifest.load();
+        MarcellVisitManager.init();
         ModLootAndTrades.init();
         WeedCropBlock.setHarvestSeedMutator(CrossPollinationHelper::mutateHarvestedSeed);
 

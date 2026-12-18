@@ -1,0 +1,34 @@
+{
+  "clips": {
+    "dial": {
+      "soundId": "hurens0hn-additions:marcell.dial",
+      "durationMs": 2459,
+      "durationTicks": 50,
+      "placeholder": false
+    },
+    "knock": {
+      "soundId": "hurens0hn-additions:marcell.knock",
+      "durationMs": 1143,
+      "durationTicks": 23,
+      "placeholder": false
+    },
+    "hello": {
+      "soundId": "hurens0hn-additions:marcell.hello",
+      "durationMs": 2429,
+      "durationTicks": 49,
+      "placeholder": false
+    },
+    "anruf": {
+      "soundId": "hurens0hn-additions:marcell.anruf",
+      "durationMs": 7400,
+      "durationTicks": 148,
+      "placeholder": false
+    },
+    "kunden": {
+      "soundId": "hurens0hn-additions:marcell.kunden",
+      "durationMs": 2193,
+      "durationTicks": 44,
+      "placeholder": false
+    }
+  }
+}

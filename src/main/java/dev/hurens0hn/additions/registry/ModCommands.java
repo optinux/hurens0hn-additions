@@ -15,9 +15,16 @@ import dev.hurens0hn.additions.effect.ToleranceManager;
 import dev.hurens0hn.additions.entity.AtzeProfileHelper;
 import dev.hurens0hn.additions.entity.AtzeSchroederEntity;
 import dev.hurens0hn.additions.entity.AtzeSpawnerManager;
+import dev.hurens0hn.additions.entity.MannequinProfileHelper;
 import dev.hurens0hn.additions.item.AtzeWearableItem;
 import dev.hurens0hn.additions.item.BruzzlerItem;
+import dev.hurens0hn.additions.item.KundenakquiseItem;
+import dev.hurens0hn.additions.marcell.MarcellAudioManifest;
+import dev.hurens0hn.additions.marcell.MarcellSavedData;
+import dev.hurens0hn.additions.marcell.MarcellVisit;
+import dev.hurens0hn.additions.marcell.MarcellVisitManager;
 import dev.hurens0hn.additions.util.ItemStackUtil;
+import dev.hurens0hn.additions.util.PermissionHelper;
 import dev.hurens0hn.additions.util.StrainTextUtil;
 import eu.pb4.polymer.core.api.item.PolymerItemGroupUtils;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -66,6 +73,8 @@ public final class ModCommands {
         GIVE_ITEMS.put("bruzzler", ModItems.BRUZZLER);
         GIVE_ITEMS.put("atze_red_shirt", ModItems.ATZE_RED_SHIRT);
         GIVE_ITEMS.put("atze_wig", ModItems.ATZE_WIG);
+        GIVE_ITEMS.put("telefonanschluss", ModItems.TELEFONANSCHLUSS);
+        GIVE_ITEMS.put("kundenakquise", ModItems.KUNDENAKQUISE);
     }
 
     private static final SuggestionProvider<ServerCommandSource> ITEM_SUGGESTIONS = (ctx, builder) ->
@@ -125,6 +134,36 @@ public final class ModCommands {
                     .then(CommandManager.literal("reload")
                             .executes(ModCommands::executeAtzeReload))
             );
+
+            dispatcher.register(CommandManager.literal("marcell")
+                    .then(CommandManager.literal("optout")
+                            .executes(ModCommands::executeMarcellOptOut))
+                    .then(CommandManager.literal("spawn")
+                            .requires(ModCommands::hasMarcellAdmin)
+                            .executes(ctx -> executeMarcellSpawn(ctx, ctx.getSource().getPlayerOrThrow()))
+                            .then(CommandManager.argument("player", EntityArgumentType.player())
+                                    .executes(ctx -> executeMarcellSpawn(ctx, EntityArgumentType.getPlayer(ctx, "player")))))
+                    .then(CommandManager.literal("clear")
+                            .requires(ModCommands::hasMarcellAdmin)
+                            .executes(ModCommands::executeMarcellClear))
+                    .then(CommandManager.literal("status")
+                            .requires(ModCommands::hasMarcellAdmin)
+                            .executes(ModCommands::executeMarcellStatus))
+                    .then(CommandManager.literal("reload")
+                            .requires(ModCommands::hasMarcellAdmin)
+                            .executes(ModCommands::executeMarcellReload))
+                    .then(CommandManager.literal("give")
+                            .requires(ModCommands::hasMarcellAdmin)
+                            .then(CommandManager.argument("kind", StringArgumentType.word())
+                                    .suggests((ctx, builder) -> CommandSource.suggestMatching(List.of("socket", "phone"), builder))
+                                    .executes(ctx -> executeMarcellGive(ctx, StringArgumentType.getString(ctx, "kind"), ctx.getSource().getPlayerOrThrow()))
+                                    .then(CommandManager.argument("player", EntityArgumentType.player())
+                                            .executes(ctx -> executeMarcellGive(
+                                                    ctx,
+                                                    StringArgumentType.getString(ctx, "kind"),
+                                                    EntityArgumentType.getPlayer(ctx, "player")
+                                            )))))
+            );
         });
     }
 
@@ -151,6 +190,8 @@ public final class ModCommands {
             stack = AtzeWearableItem.createRedShirtStack();
         } else if (item == ModItems.ATZE_WIG) {
             stack = AtzeWearableItem.createWigStack();
+        } else if (item == ModItems.KUNDENAKQUISE) {
+            stack = KundenakquiseItem.createStack();
         } else {
             stack = new ItemStack(item, Math.min(count, item.getMaxCount()));
         }
@@ -169,11 +210,13 @@ public final class ModCommands {
         MinecraftServer server = source.getServer();
 
         ConfigManager.load();
-        AtzeProfileHelper.invalidate();
+        MarcellAudioManifest.load();
+        MannequinProfileHelper.invalidateAll();
         StrainManager.reloadCustomOverrides();
         BreedingManager.reloadCustomOverrides();
         if (server != null) {
             AtzeSpawnerManager.refreshLoadedEntities(server);
+            MarcellVisitManager.refreshLoadedEntities(server);
         }
         PolymerItemGroupUtils.invalidateItemGroupCache();
 
@@ -279,10 +322,12 @@ public final class ModCommands {
         MinecraftServer server = source.getServer();
 
         ConfigManager.load();
-        AtzeProfileHelper.invalidate();
+        MarcellAudioManifest.load();
+        MannequinProfileHelper.invalidateAll();
         PolymerItemGroupUtils.invalidateItemGroupCache();
         if (server != null) {
             AtzeSpawnerManager.refreshLoadedEntities(server);
+            MarcellVisitManager.refreshLoadedEntities(server);
         }
         source.sendFeedback(
                 () -> Text.translatableWithFallback(
@@ -291,6 +336,165 @@ public final class ModCommands {
                 ).formatted(Formatting.GREEN),
                 true
         );
+        return 1;
+    }
+
+    private static boolean hasMarcellAdmin(ServerCommandSource source) {
+        return PermissionHelper.checkSource(
+                source,
+                PermissionHelper.MARCELL_ADMIN,
+                ConfigManager.get().marcell.safeguards.adminMinOpLevel
+        );
+    }
+
+    private static int executeMarcellOptOut(CommandContext<ServerCommandSource> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        MinecraftServer server = player.getEntityWorld().getServer();
+        if (server == null) {
+            return 0;
+        }
+        boolean optedOut = MarcellSavedData.get(server).toggleOptOut(player.getUuid());
+        if (optedOut) {
+            ctx.getSource().sendFeedback(() -> Text.translatableWithFallback(
+                    "command.hurens0hn-additions.marcell.optout_on",
+                    "You have opted out of Marcell D'Avis phone visits."
+            ).formatted(Formatting.GREEN), false);
+        } else {
+            ctx.getSource().sendFeedback(() -> Text.translatableWithFallback(
+                    "command.hurens0hn-additions.marcell.optout_off",
+                    "You have opted back in to Marcell D'Avis visits."
+            ).formatted(Formatting.YELLOW), false);
+        }
+        return 1;
+    }
+
+    private static int executeMarcellSpawn(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity target) {
+        ServerWorld world = target.getEntityWorld();
+        MarcellVisit visit = MarcellVisitManager.spawnInstantVisit(world, target);
+        if (visit == null) {
+            ctx.getSource().sendError(Text.translatableWithFallback(
+                    "command.hurens0hn-additions.marcell.spawn_failed",
+                    "Could not find a valid door or standing spot near %s.",
+                    target.getName().getString()
+            ));
+            return 0;
+        }
+        String mode = visit.kind == MarcellVisit.VisitKind.PHONE_DOORLESS ? "doorless" : "door";
+        ctx.getSource().sendFeedback(() -> Text.translatableWithFallback(
+                "command.hurens0hn-additions.marcell.spawned",
+                "Started instant Marcell D'Avis (%s) visit for %s.",
+                mode,
+                target.getName().getString()
+        ).formatted(Formatting.GREEN), true);
+        return 1;
+    }
+
+    private static int executeMarcellClear(CommandContext<ServerCommandSource> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
+        int cleared = server != null ? MarcellVisitManager.clearAll(server) : 0;
+        ctx.getSource().sendFeedback(() -> Text.translatableWithFallback(
+                "command.hurens0hn-additions.marcell.cleared",
+                "Cleared %s active/queued Marcell D'Avis visit(s).",
+                cleared
+        ).formatted(Formatting.YELLOW), true);
+        return cleared;
+    }
+
+    private static int executeMarcellStatus(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        if (server == null) {
+            return 0;
+        }
+        MarcellSavedData data = MarcellSavedData.get(server);
+        long now = MarcellSavedData.gameTime(server);
+        int active = data.countActiveVisits();
+        int queued = data.countQueuedVisits();
+        int optedOut = data.getOptedOutCount();
+
+        source.sendFeedback(() -> Text.translatableWithFallback(
+                "command.hurens0hn-additions.marcell.status_header",
+                "Marcell D'Avis Status: %s active, %s queued, %s opted out",
+                active,
+                queued,
+                optedOut
+        ).formatted(Formatting.GOLD, Formatting.BOLD), false);
+
+        if (data.getVisits().isEmpty()) {
+            source.sendFeedback(() -> Text.translatableWithFallback(
+                    "command.hurens0hn-additions.marcell.status_empty",
+                    " No active or queued visits."
+            ).formatted(Formatting.GRAY), false);
+            return 1;
+        }
+
+        for (MarcellVisit visit : data.getVisits()) {
+            String targetName = visit.targetUuid != null
+                    ? Optional.ofNullable(server.getPlayerManager().getPlayer(visit.targetUuid))
+                            .map(p -> p.getName().getString())
+                            .orElse(visit.targetUuid.toString().substring(0, 8))
+                    : "-";
+            long timerTicks = switch (visit.state) {
+                case WAITING_AT_DOOR, DOORLESS_WAIT, TRADING_OPEN -> Math.max(0L, visit.patienceExpiresTick - now);
+                case ANGRY -> Math.max(0L, visit.angryEndsTick - now);
+                default -> Math.max(0L, visit.nextEventTick - now);
+            };
+            String loc = visit.doorPos != null
+                    ? visit.doorPos.toShortString()
+                    : (visit.outsidePos != null ? visit.outsidePos.toShortString() : "pending");
+            String line = String.format(
+                    Locale.ROOT,
+                    " [%s/%s] dim=%s pos=%s target=%s timer=%.1fs",
+                    visit.state.name(),
+                    visit.kind.name(),
+                    visit.dimension.getValue().getPath(),
+                    loc,
+                    targetName,
+                    timerTicks / 20.0
+            );
+            source.sendFeedback(() -> Text.literal(line).formatted(Formatting.GRAY), false);
+        }
+        return data.getVisits().size();
+    }
+
+    private static int executeMarcellReload(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+
+        ConfigManager.load();
+        MarcellAudioManifest.load();
+        MannequinProfileHelper.invalidateAll();
+        PolymerItemGroupUtils.invalidateItemGroupCache();
+        if (server != null) {
+            AtzeSpawnerManager.refreshLoadedEntities(server);
+            MarcellVisitManager.refreshLoadedEntities(server);
+        }
+        source.sendFeedback(() -> Text.translatableWithFallback(
+                "command.hurens0hn-additions.marcell.reloaded",
+                "Reloaded Marcell D'Avis config, audio manifest, and refreshed active NPCs."
+        ).formatted(Formatting.GREEN), true);
+        return 1;
+    }
+
+    private static int executeMarcellGive(CommandContext<ServerCommandSource> ctx, String kindArg, ServerPlayerEntity target) {
+        String kind = kindArg.toLowerCase(Locale.ROOT);
+        ItemStack stack;
+        if ("socket".equals(kind)) {
+            stack = new ItemStack(ModItems.TELEFONANSCHLUSS);
+        } else if ("phone".equals(kind)) {
+            stack = KundenakquiseItem.createStack();
+        } else {
+            ctx.getSource().sendError(Text.literal("Unknown item '" + kindArg + "'. Use 'socket' or 'phone'."));
+            return 0;
+        }
+        ItemStack displayCopy = stack.copy();
+        target.getInventory().offerOrDrop(stack);
+        ctx.getSource().sendFeedback(() -> Text.translatableWithFallback(
+                "command.hurens0hn-additions.marcell.given",
+                "Gave %s to %s.",
+                displayCopy.getName(),
+                target.getName().getString()
+        ).formatted(Formatting.GREEN), true);
         return 1;
     }
 }

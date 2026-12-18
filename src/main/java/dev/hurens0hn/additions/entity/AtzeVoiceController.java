@@ -2,17 +2,14 @@ package dev.hurens0hn.additions.entity;
 
 import dev.hurens0hn.additions.config.ConfigManager;
 import dev.hurens0hn.additions.config.ModConfig;
-import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
+import dev.hurens0hn.additions.util.SoundPlaybackHelper;
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.attachment.EntityAttachment;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import net.minecraft.entity.decoration.DisplayEntity;
-import net.minecraft.network.packet.s2c.play.PlaySoundFromEntityS2CPacket;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
@@ -111,28 +108,16 @@ public final class AtzeVoiceController {
             return;
         }
 
-        RegistryEntry<SoundEvent> directEntry = RegistryEntry.of(SoundEvent.of(soundId, cfg.soundRangeBlocks));
-        long seed = random.nextLong();
-
-        if (!cfg.onlyPlayWithServerPack) {
-            world.playSoundFromEntity(null, entity, directEntry, SoundCategory.NEUTRAL, cfg.volume, 1.0f, seed);
-        } else {
-            PlaySoundFromEntityS2CPacket packet = new PlaySoundFromEntityS2CPacket(
-                    directEntry,
-                    SoundCategory.NEUTRAL,
-                    entity,
-                    cfg.volume,
-                    1.0f,
-                    seed
-            );
-            double listenDist = Math.max(cfg.triggerRadiusBlocks, cfg.soundRangeBlocks);
-            List<ServerPlayerEntity> listeners = findNearbyPlayers(world, entity, listenDist);
-            for (ServerPlayerEntity player : listeners) {
-                if (PolymerResourcePackUtils.hasMainPack(player) && player.networkHandler != null) {
-                    player.networkHandler.sendPacket(packet);
-                }
-            }
-        }
+        SoundPlaybackHelper.playFromEntity(
+                world,
+                entity,
+                soundId,
+                SoundCategory.NEUTRAL,
+                cfg.volume,
+                1.0f,
+                cfg.soundRangeBlocks,
+                cfg.onlyPlayWithServerPack
+        );
 
         this.ticksSinceLastVoice = 0;
         showOptionalTranscript(entity, nearbyPlayers, line.transcript, cfg);

@@ -40,6 +40,18 @@ public final class AssetPathsRegistry {
     public static final Identifier SOUND_ATZE_VOICE_2 = id("entity.atze.voice_2");
     public static final Identifier SOUND_ATZE_VOICE_3 = id("entity.atze.voice_3");
 
+    // Marcell D'Avis feature assets
+    public static final Identifier ENTITY_SKIN_MARCELL = id("entity/marcell_davis");
+    public static final Identifier ITEM_TELEFONANSCHLUSS = id("telefonanschluss");
+    public static final Identifier ITEM_KUNDENAKQUISE = id("kundenakquise");
+    public static final Identifier MODEL_TELEFONANSCHLUSS = id("block/telefonanschluss");
+    public static final Identifier DISPLAY_TELEFONANSCHLUSS = ResourcePackExtras.bridgeModel(id("block/telefonanschluss"));
+    public static final Identifier SOUND_MARCELL_DIAL = id("marcell.dial");
+    public static final Identifier SOUND_MARCELL_KNOCK = id("marcell.knock");
+    public static final Identifier SOUND_MARCELL_HELLO = id("marcell.hello");
+    public static final Identifier SOUND_MARCELL_ANRUF = id("marcell.anruf");
+    public static final Identifier SOUND_MARCELL_KUNDEN = id("marcell.kunden");
+
     public static final Identifier BLOCK_MODEL_FOLDER = id("block");
     public static final Identifier MODEL_BREEDING_TABLE = id("block/breeding_table");
     public static final Identifier MODEL_DRYING_RACK = id("block/drying_rack");
