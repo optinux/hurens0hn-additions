@@ -65,6 +65,7 @@ public class ModConfig {
     public static class AtzeConfig {
         public boolean invulnerable = false;
         public boolean dropOnDeath = false;
+        public int deathExperiencePoints = 10;
         public AppearanceConfig appearance = new AppearanceConfig();
         public SpawningConfig spawning = new SpawningConfig();
         public TradingConfig trading = new TradingConfig();
@@ -72,6 +73,7 @@ public class ModConfig {
         public VoiceConfig voice = new VoiceConfig();
 
         public void sanitize() {
+            deathExperiencePoints = Math.max(0, Math.min(1000, deathExperiencePoints));
             if (appearance == null) appearance = new AppearanceConfig();
             if (spawning == null) spawning = new SpawningConfig();
             if (trading == null) trading = new TradingConfig();
@@ -375,12 +377,14 @@ public class ModConfig {
         public double attackDamage = 2.0;
         public int attackCooldownTicks = 30;
         public boolean dropOnDeath = false;
+        public int deathExperiencePoints = 10;
         public boolean openDoorsWhenAngry = true;
 
         public void sanitize() {
             maxHealth = clamp(maxHealth, 1.0, 500.0);
             attackDamage = clamp(attackDamage, 0.5, 40.0);
             attackCooldownTicks = Math.max(5, Math.min(200, attackCooldownTicks));
+            deathExperiencePoints = Math.max(0, Math.min(1000, deathExperiencePoints));
         }
     }
 

@@ -24,7 +24,9 @@ public class TelefonanschlussElementHolder extends ElementHolder {
 
     public TelefonanschlussElementHolder(BlockState initialState) {
         this.socketElement = new ItemDisplayElement();
-        this.socketElement.setItemDisplayContext(ItemDisplayContext.FIXED);
+        // Use NONE instead of FIXED because telefonanschluss.json inherits minecraft:block/block,
+        // whose "fixed" display transform scales the model down to 0.5x around the block center.
+        this.socketElement.setItemDisplayContext(ItemDisplayContext.NONE);
         this.socketElement.setScale(new Vector3f(1.0f, 1.0f, 1.0f));
         this.socketElement.setTranslation(new Vector3f(0.0f, 0.0f, 0.0f));
         this.socketElement.setViewRange(1.0f);
@@ -48,11 +50,16 @@ public class TelefonanschlussElementHolder extends ElementHolder {
             default -> 0.0f;
         };
 
-        Quaternionf rot = new Quaternionf().rotateY(yawRad);
+        Quaternionf rot;
         if (face == BlockFace.WALL) {
-            // Model base rests at y=0 (floor). Tilting +90deg around local X places the base flush
-            // against the supporting wall (-facing) with the faceplate pointing outward (+facing).
-            rot.rotateX((float) (Math.PI / 2.0));
+            // ItemDisplayEntityRenderer applies an extra 180deg Y rotation before rendering.
+            // Rotating -90deg around local X tilts the y=0 base onto the supporting wall (-facing),
+            // points the faceplate outward (+facing), and keeps the texture top pointing up (+Y).
+            rot = new Quaternionf().rotateY(yawRad).rotateX((float) (-Math.PI / 2.0));
+        } else {
+            // Cancel ItemDisplayEntityRenderer's 180deg Y flip so the faceplate reads right-side up
+            // from the placing player's viewpoint while resting flush on the floor (y=0).
+            rot = new Quaternionf().rotateY(yawRad + (float) Math.PI);
         }
         this.socketElement.setLeftRotation(rot);
     }

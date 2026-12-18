@@ -60,7 +60,6 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
 
     public AtzeSchroederEntity(EntityType<? extends MerchantEntity> entityType, World world) {
         super(entityType, world);
-        this.experiencePoints = 0;
         applyConfigChanges();
     }
 
@@ -96,6 +95,7 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
         ModConfig.AtzeConfig cfg = ConfigManager.get().atze;
         setCustomName(Text.literal(cfg.appearance.displayName));
         setCustomNameVisible(cfg.appearance.showNameTag);
+        this.experiencePoints = cfg.deathExperiencePoints;
     }
 
     @Override
@@ -226,7 +226,7 @@ public class AtzeSchroederEntity extends AbstractMannequinMerchantEntity {
 
     @Override
     protected int getExperienceToDrop(ServerWorld world) {
-        return 0;
+        return ConfigManager.get().atze.deathExperiencePoints;
     }
 
     @Override

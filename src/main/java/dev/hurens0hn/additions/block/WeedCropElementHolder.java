@@ -29,15 +29,23 @@ public class WeedCropElementHolder extends ElementHolder {
 
     public WeedCropElementHolder(BlockState initialState) {
         this.plantElement = new ItemDisplayElement();
-        this.plantElement.setItemDisplayContext(ItemDisplayContext.FIXED);
+        this.plantElement.setItemDisplayContext(ItemDisplayContext.NONE);
         this.plantElement.setScale(new Vector3f(1.0f, 1.0f, 1.0f));
-        this.plantElement.setTranslation(new Vector3f(0.0f, 0.0f, 0.0f));
+        // Farmland is 15px tall; shift down 1px (-1/16) so the stem sits flush on soil like vanilla crops.
+        this.plantElement.setTranslation(new Vector3f(0.0f, -0.0625f, 0.0f));
         this.plantElement.setViewRange(0.85f);
-        updateDisplay(initialState, StrainDataComponent.DEFAULT);
+        applyDisplay(initialState, StrainDataComponent.DEFAULT);
         this.addElement(this.plantElement);
     }
 
     public void updateDisplay(BlockState state, StrainDataComponent strainData) {
+        applyDisplay(state, strainData);
+        if (strainData != null) {
+            this.syncedFromBlockEntity = true;
+        }
+    }
+
+    private void applyDisplay(BlockState state, StrainDataComponent strainData) {
         int age = state.contains(WeedCropBlock.AGE) ? state.get(WeedCropBlock.AGE) : 0;
         StrainDefinition strain = StrainManager.get(strainData != null ? strainData.strainId() : null);
 
@@ -48,9 +56,6 @@ public class WeedCropElementHolder extends ElementHolder {
                 new CustomModelDataComponent(List.of(), List.of(), List.of(), List.of(strain.rgbColor()))
         );
         this.plantElement.setItem(stack);
-        if (strainData != null) {
-            this.syncedFromBlockEntity = true;
-        }
     }
 
     public void syncFromWorld() {

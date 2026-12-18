@@ -10,7 +10,7 @@ import dev.hurens0hn.additions.registry.ModItems;
 import dev.hurens0hn.additions.util.ItemStackUtil;
 import eu.pb4.polymer.blocks.api.BlockModelType;
 import eu.pb4.polymer.blocks.api.PolymerBlockResourceUtils;
-import eu.pb4.polymer.core.api.block.PolymerBlock;
+import eu.pb4.polymer.blocks.api.PolymerTexturedBlock;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import eu.pb4.polymer.virtualentity.api.BlockWithElementHolder;
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
@@ -45,7 +45,7 @@ import java.util.function.BiConsumer;
  * 5-stage custom crop using 1 shared Polymer empty plant state + per-block ItemDisplayElement
  * for pack clients, falling back cleanly to vanilla wheat stages for packless clients.
  */
-public class WeedCropBlock extends Block implements PolymerBlock, BlockWithElementHolder, BlockEntityProvider, Fertilizable {
+public class WeedCropBlock extends Block implements PolymerTexturedBlock, BlockWithElementHolder, BlockEntityProvider, Fertilizable {
     public static final int MAX_AGE = 4;
     public static final IntProperty AGE = IntProperty.of("age", 0, MAX_AGE);
     public static final MapCodec<WeedCropBlock> CODEC = createCodec(WeedCropBlock::new);

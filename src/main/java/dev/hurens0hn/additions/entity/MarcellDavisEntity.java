@@ -68,7 +68,6 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
 
     public MarcellDavisEntity(EntityType<? extends MerchantEntity> entityType, World world) {
         super(entityType, world);
-        this.experiencePoints = 0;
         if (getNavigation() instanceof MobNavigation mobNav) {
             mobNav.setCanOpenDoors(true);
             mobNav.getNodeMaker().setCanOpenDoors(true);
@@ -104,6 +103,7 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
         ModConfig.MarcellConfig cfg = ConfigManager.get().marcell;
         setCustomName(Text.literal(cfg.appearance.displayName));
         setCustomNameVisible(cfg.appearance.showNameTag);
+        this.experiencePoints = cfg.combat.deathExperiencePoints;
 
         EntityAttributeInstance maxHealth = getAttributeInstance(EntityAttributes.MAX_HEALTH);
         if (maxHealth != null) {
@@ -232,7 +232,7 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
 
     @Override
     protected int getExperienceToDrop(ServerWorld world) {
-        return 0;
+        return ConfigManager.get().marcell.combat.deathExperiencePoints;
     }
 
     @Override
@@ -321,6 +321,31 @@ public class MarcellDavisEntity extends AbstractMannequinMerchantEntity {
         if (getEntityWorld() instanceof ServerWorld serverWorld) {
             MarcellVisitManager.onTradeCompleted(serverWorld.getServer(), this);
         }
+    }
+
+    @Override
+    public void playAmbientSound() {
+        // Marcell only uses his custom 1&1 voice clips, never vanilla mob ambient sounds.
+    }
+
+    @Override
+    public void onSellingItem(ItemStack stack) {
+        // Suppress vanilla MerchantEntity's ENTITY_VILLAGER_YES / ENTITY_VILLAGER_NO sounds.
+    }
+
+    @Override
+    public SoundEvent getYesSound() {
+        return SoundEvents.INTENTIONALLY_EMPTY;
+    }
+
+    @Override
+    protected SoundEvent getTradingSound(boolean sold) {
+        return SoundEvents.INTENTIONALLY_EMPTY;
+    }
+
+    @Override
+    public void playCelebrateSound() {
+        // Suppress vanilla MerchantEntity's ENTITY_VILLAGER_CELEBRATE sound.
     }
 
     @Override
